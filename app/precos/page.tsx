@@ -19,7 +19,7 @@ type Plano = {
 const planos: Plano[] = [
   {
     nome: "Básico",
-    preco: "49,90",
+    preco: "100,00",
     descricao:
       "O essencial para organizar sua barbearia.",
     recursos: [
@@ -33,7 +33,7 @@ const planos: Plano[] = [
   },
   {
     nome: "Profissional",
-    preco: "89,90",
+    preco: "145,00",
     descricao:
       "Mais controle para quem quer crescer.",
     destaque: true,
@@ -49,7 +49,7 @@ const planos: Plano[] = [
   },
   {
     nome: "Premium",
-    preco: "149,90",
+    preco: "170,00",
     descricao:
       "Mais possibilidades para sua operação.",
     recursos: [
@@ -60,6 +60,7 @@ const planos: Plano[] = [
       "Recursos avançados de gestão",
       "Prioridade no suporte",
       "Novas funcionalidades premium",
+      "Acesso antecipado a recursos futuros",
     ],
   },
 ];
@@ -224,19 +225,25 @@ function CartaoPlano({
         </p>
       </div>
 
-      <button
-        type="button"
-        disabled
-        title="A contratação estará disponível em breve."
-        className={`mb-8 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl px-5 py-4 text-sm font-bold opacity-70 ${
-          plano.destaque
-            ? "bg-amber-400 text-zinc-950"
-            : "bg-zinc-800 text-white"
-        }`}
-      >
-        Contratação em breve
-        <ArrowIcon />
-      </button>
+      {plano.nome === "Básico" ? (
+  <Link
+    href="/precos/pagamento"
+    className="mb-8 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-4 text-sm font-bold text-zinc-950 transition hover:bg-amber-300"
+  >
+    Contratar plano
+    <ArrowIcon />
+  </Link>
+) : (
+  <button
+    type="button"
+    disabled
+    title="A contratação estará disponível em breve."
+    className="mb-8 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-zinc-800 px-5 py-4 text-sm font-bold text-white opacity-70"
+  >
+    Contratação em breve
+    <ArrowIcon />
+  </button>
+)}
 
       <div className="mb-6 h-px bg-zinc-800" />
 
