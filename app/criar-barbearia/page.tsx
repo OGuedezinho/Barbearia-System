@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { destinoAposEntrar } from "@/lib/planos-sistema";
+import { MARCA } from "@/lib/marca";
 
 const PENDENCIA_BARBEARIA = "barber-system-criar-barbearia";
 
@@ -27,7 +29,7 @@ export default function CriarBarbearia() {
       const { data, error } = await supabase.auth.getUser();
 
       if (error || !data.user) {
-        router.replace("/");
+        router.replace("/login");
         return;
       }
 
@@ -52,7 +54,7 @@ export default function CriarBarbearia() {
 
       if (existente) {
         localStorage.removeItem(PENDENCIA_BARBEARIA);
-        router.replace("/dashboard");
+        router.replace(destinoAposEntrar());
         return;
       }
 
@@ -109,7 +111,7 @@ export default function CriarBarbearia() {
     }
 
     localStorage.removeItem(PENDENCIA_BARBEARIA);
-    router.replace("/dashboard");
+    router.replace(destinoAposEntrar());
   }
 
   if (carregando) {
@@ -124,7 +126,7 @@ export default function CriarBarbearia() {
     <main className="min-h-screen bg-zinc-950 text-white flex items-center justify-center px-4 py-8">
       <section className="w-full max-w-2xl bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
         <div className="mb-8">
-          <p className="text-sm text-zinc-400 mb-2">Barber System</p>
+          <p className="text-sm text-zinc-400 mb-2">{MARCA.nome}</p>
           <h1 className="text-3xl font-bold">Crie sua barbearia</h1>
           <p className="text-zinc-400 mt-2">
             Configure os dados básicos. Depois disso, sua conta será a dona da barbearia e terá acesso às funções de administração.

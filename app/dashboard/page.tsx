@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { formatarHora, formatarMoeda } from "@/lib/formatadores";
+import { textoStatus } from "@/lib/status";
+import { MARCA } from "@/lib/marca";
 
 type Cliente = {
   id: string;
@@ -125,30 +128,6 @@ export default function Dashboard() {
     );
   }
 
-  function formatarMoeda(
-    valor: number
-  ) {
-    return Number(valor || 0).toLocaleString(
-      "pt-BR",
-      {
-        style: "currency",
-        currency: "BRL",
-      }
-    );
-  }
-
-  function formatarHora(
-    dataHora: string
-  ) {
-    return new Date(dataHora).toLocaleTimeString(
-      "pt-BR",
-      {
-        hour: "2-digit",
-        minute: "2-digit",
-      }
-    );
-  }
-
   function formatarData(
     dataHora: string
   ) {
@@ -201,7 +180,7 @@ export default function Dashboard() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.push("/");
+        router.push("/login");
         return;
       }
 
@@ -220,8 +199,6 @@ export default function Dashboard() {
       const {
   barbearia,
   error: erroBarbearia,
-  tipoUsuario,
-  cargo,
 } = await getBarbeariaDoUsuario();
 
 if (erroBarbearia || !barbearia) {
@@ -236,21 +213,6 @@ if (erroBarbearia || !barbearia) {
 
   return;
 }
-
-console.log(
-  "Barbearia encontrada:",
-  barbearia.nome
-);
-
-console.log(
-  "Tipo de usuário:",
-  tipoUsuario
-);
-
-console.log(
-  "Cargo:",
-  cargo
-);
 
       /*
        * ==========================
@@ -446,20 +408,6 @@ console.log(
   useEffect(() => {
     carregarDashboard();
   }, []);
-
-  /*
-   * ==========================
-   * LOGOUT
-   * ==========================
-   */
-
-  async function sair() {
-    const supabase = createClient();
-
-    await supabase.auth.signOut();
-
-    router.push("/");
-  }
 
   /*
    * ==========================
@@ -783,37 +731,6 @@ console.log(
    * ==========================
    */
 
-  function textoStatus(
-    status: string | null
-  ) {
-    const valor =
-      statusNormalizado(status);
-
-    if (
-      valor === "confirmado"
-    ) {
-      return "Confirmado";
-    }
-
-    if (
-      valor === "concluido" ||
-      valor === "concluida" ||
-      valor === "finalizado" ||
-      valor === "finalizada"
-    ) {
-      return "Concluído";
-    }
-
-    if (
-      valor === "cancelado" ||
-      valor === "cancelada"
-    ) {
-      return "Cancelado";
-    }
-
-    return "Agendado";
-  }
-
   function classeStatus(
     status: string | null
   ) {
@@ -855,7 +772,7 @@ console.log(
     return (
       <main className="min-h-screen bg-zinc-950 text-white">
 
-        <div className="lg:pl-72 min-h-screen flex items-center justify-center">
+        <div className="min-h-screen flex items-center justify-center">
 
           <div className="text-center">
 
@@ -2619,7 +2536,7 @@ console.log(
               text-xs
               text-zinc-700
             ">
-              Barber System
+              {MARCA.nome}
             </p>
 
             <p className="

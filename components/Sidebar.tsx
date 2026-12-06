@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getBarbeariaDoUsuario, type BarbeariaUsuario } from "@/lib/barbearia";
+import { telaBloqueadaNoPlano } from "@/lib/planos-sistema";
+import { MARCA } from "@/lib/marca";
 
 const grupos = [
   {
@@ -29,15 +32,14 @@ const grupos = [
   },
 ] as const;
 
-type Barb = { id: string; nome: string | null; logo_url?: string | null; cor_primaria?: string | null };
-
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
-  const [barbearia, setBarbearia] = useState<Barb | null>(null);
+  const [barbearia, setBarbearia] = useState<BarbeariaUsuario | null>(null);
   const [cargo, setCargo] = useState("Usuário");
   const [email, setEmail] = useState("");
+  const [planoSistema, setPlanoSistema] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -46,12 +48,12 @@ export default function Sidebar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !ativo) return;
       setEmail(user.email ?? "");
-      const { data: dono } = await supabase.from("barbearias").select("id,nome,logo_url,cor_primaria").eq("owner_id", user.id).maybeSingle();
-      if (dono) { setBarbearia(dono); setCargo("Administrador"); return; }
-      const { data: membro } = await supabase.from("membros_barbearia").select("barbearia_id,cargo,ativo").eq("user_id", user.id).eq("ativo", true).maybeSingle();
-      if (!membro) return;
-      const { data: barb } = await supabase.from("barbearias").select("id,nome,logo_url,cor_primaria").eq("id", membro.barbearia_id).maybeSingle();
-      if (barb && ativo) { setBarbearia(barb); setCargo(membro.cargo || "Barbeiro"); }
+      const resultado = await getBarbeariaDoUsuario();
+      if (!ativo || !resultado.barbearia) return;
+      setBarbearia(resultado.barbearia);
+      setCargo(resultado.cargo || "Barbeiro");
+      const { data: status } = await supabase.rpc("status_assinatura_sistema");
+      if (ativo && Array.isArray(status) && status[0]) setPlanoSistema(status[0].plano_sistema);
     }
     carregar();
     return () => { ativo = false; };
@@ -71,10 +73,10 @@ export default function Sidebar() {
         <div className="h-full flex flex-col p-4">
           <div className="flex items-center gap-3 px-2 py-3 border-b border-zinc-800">
             <div className="w-11 h-11 rounded-xl bg-zinc-800 border border-zinc-700 overflow-hidden flex items-center justify-center font-bold">{barbearia?.logo_url ? <img src={barbearia.logo_url} alt="Logo" className="w-full h-full object-cover" /> : "✂"}</div>
-            <div className="min-w-0"><p className="text-[10px] uppercase tracking-widest text-zinc-600">Barber System</p><p className="font-semibold truncate">{barbearia?.nome || "Barbearia"}</p><p className="text-xs text-zinc-500 truncate">{cargo}</p></div>
+            <div className="min-w-0"><p className="text-[10px] uppercase tracking-widest text-zinc-600">{MARCA.nome}</p><p className="font-semibold truncate">{barbearia?.nome || "Barbearia"}</p><p className="text-xs text-zinc-500 truncate">{cargo}</p></div>
           </div>
           <nav className="flex-1 overflow-y-auto py-4 space-y-5">
-            {grupos.map((grupo) => <div key={grupo.titulo}><p className="px-3 mb-2 text-[10px] uppercase tracking-widest text-zinc-600">{grupo.titulo}</p><div className="space-y-1">{grupo.itens.map(([nome, caminho, icone]) => { const ativo = pathname === caminho || (caminho !== "/dashboard" && pathname.startsWith(caminho + "/")); return <Link key={caminho} href={caminho} onClick={() => setAberto(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${ativo ? "bg-white text-black font-semibold" : "text-zinc-400 hover:text-white hover:bg-zinc-900"}`}><span className="w-6 text-center">{icone}</span>{nome}</Link>; })}</div></div>)}
+            {grupos.map((grupo) => <div key={grupo.titulo}><p className="px-3 mb-2 text-[10px] uppercase tracking-widest text-zinc-600">{grupo.titulo}</p><div className="space-y-1">{grupo.itens.map(([nome, caminho, icone]) => { const ativo = pathname === caminho || (caminho !== "/dashboard" && pathname.startsWith(caminho + "/")); return <Link key={caminho} href={caminho} onClick={() => setAberto(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${ativo ? "bg-white text-black font-semibold" : "text-zinc-400 hover:text-white hover:bg-zinc-900"}`}><span className="w-6 text-center">{icone}</span>{nome}{telaBloqueadaNoPlano(planoSistema, caminho) && <span className="ml-auto text-xs opacity-60" title="Disponível nos planos Profissional e Premium">🔒</span>}</Link>; })}</div></div>)}
           </nav>
           <div className="border-t border-zinc-800 pt-3">
             <div className="px-3 py-2 mb-2"><p className="text-xs font-medium truncate">{email || "Conta"}</p><p className="text-[11px] text-zinc-600">{cargo}</p></div>

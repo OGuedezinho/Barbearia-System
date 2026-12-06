@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { formatarMoeda } from "@/lib/formatadores";
 
 type Pagamento = {
   id: string;
@@ -405,18 +406,6 @@ export default function FinanceiroPage() {
           profissional.id === id
       )?.nome ||
       "Profissional não encontrado"
-    );
-  }
-
-  function formatarMoeda(
-    valor: number
-  ) {
-    return valor.toLocaleString(
-      "pt-BR",
-      {
-        style: "currency",
-        currency: "BRL",
-      }
     );
   }
 

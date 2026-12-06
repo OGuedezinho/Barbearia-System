@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { formatarHora, formatarMoeda } from "@/lib/formatadores";
+import { textoStatus } from "@/lib/status";
 
 type Cliente = {
   id: string;
@@ -287,7 +289,7 @@ const [carregandoPlanosCliente, setCarregandoPlanosCliente] =
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push("/");
+      router.push("/login");
       return;
     }
 
@@ -1149,7 +1151,7 @@ async function criarAgendamento(
     const dataFormatada = dataAgendamento.toLocaleDateString("pt-BR");
     const horaFormatada = dataAgendamento.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     const servicos = obterServicosDoAgendamento(agendamento).map((servico) => servico.nome).join(" + ");
-    const valor = formatarPreco(obterPrecoAgendamento(agendamento));
+    const valor = formatarMoeda(obterPrecoAgendamento(agendamento));
     const modelo = mensagemConfirmacao || "Olá, {cliente}! 👋\n\nAqui é da {barbearia}.\n\nPassando para confirmar seu horário no dia {data} às {horario}.\n\nSeu atendimento será com {profissional}. 💈\n\nPodemos contar com sua presença?";
     const mensagem = modelo
       .replaceAll("{cliente}", agendamento.cliente?.nome || "cliente")
@@ -1487,20 +1489,6 @@ async function criarAgendamento(
     );
   }
 
-  function formatarHora(
-    dataHora: string
-  ) {
-    return new Date(
-      dataHora
-    ).toLocaleTimeString(
-      "pt-BR",
-      {
-        hour: "2-digit",
-        minute: "2-digit",
-      }
-    );
-  }
-
   function formatarDataCompleta(
     dataHora: string
   ) {
@@ -1513,20 +1501,6 @@ async function criarAgendamento(
         day: "2-digit",
         month: "long",
         year: "numeric",
-      }
-    );
-  }
-
-  function formatarPreco(
-    valor: number
-  ) {
-    return Number(
-      valor
-    ).toLocaleString(
-      "pt-BR",
-      {
-        style: "currency",
-        currency: "BRL",
       }
     );
   }
@@ -1569,30 +1543,6 @@ async function criarAgendamento(
     }
 
     return "bg-zinc-700 border-zinc-500";
-  }
-
-  function textoStatus(
-    status: string
-  ) {
-    if (
-      status === "confirmado"
-    ) {
-      return "Confirmado";
-    }
-
-    if (
-      status === "concluido"
-    ) {
-      return "Concluído";
-    }
-
-    if (
-      status === "cancelado"
-    ) {
-      return "Cancelado";
-    }
-
-    return "Agendado";
   }
 
   const posicaoAgora =
@@ -2504,7 +2454,7 @@ async function criarAgendamento(
                             </div>
 
                             <p className="text-sm font-semibold shrink-0">
-                              {formatarPreco(
+                              {formatarMoeda(
                                 servico.preco
                               )}
                             </p>
@@ -2555,7 +2505,7 @@ async function criarAgendamento(
                         </p>
 
                         <p className="text-lg font-bold mt-1">
-                          {formatarPreco(
+                          {formatarMoeda(
                             precoTotalFormulario
                           )}
                         </p>
@@ -2815,7 +2765,7 @@ async function criarAgendamento(
                             </div>
 
                             <p className="text-sm font-semibold">
-                              {formatarPreco(
+                              {formatarMoeda(
                                 servico.preco
                               )}
                             </p>
@@ -2853,7 +2803,7 @@ async function criarAgendamento(
                           </p>
 
                           <p className="font-semibold mt-1">
-                            {formatarPreco(
+                            {formatarMoeda(
                               obterPrecoAgendamento(
                                 agendamentoSelecionado
                               )
@@ -3076,7 +3026,7 @@ async function criarAgendamento(
                               </div>
 
                               <p className="text-sm font-semibold">
-                                {formatarPreco(
+                                {formatarMoeda(
                                   servico.preco
                                 )}
                               </p>
@@ -3101,7 +3051,7 @@ async function criarAgendamento(
                       </span>
 
                       <span className="text-sm font-semibold">
-                        {formatarPreco(
+                        {formatarMoeda(
                           precoTotalFormulario
                         )}
                       </span>

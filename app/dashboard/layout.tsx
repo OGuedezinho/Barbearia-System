@@ -1,3 +1,4 @@
+import AvisoAssinatura from "@/components/AvisoAssinatura";
 import Sidebar from "@/components/Sidebar";
 
 export default function DashboardLayout({
@@ -10,6 +11,7 @@ export default function DashboardLayout({
       <Sidebar />
 
       <div className="min-h-screen lg:pl-72">
+        <AvisoAssinatura />
         {children}
       </div>
     </div>

@@ -4,8 +4,8 @@ import {
   type NextRequest,
 } from "next/server";
 
-const PREFERENCIA_COOKIE =
-  "barber-system-manter-conectado";
+import { COOKIE_MANTER_CONECTADO as PREFERENCIA_COOKIE } from "@/lib/sessao";
+import { telaBloqueadaNoPlano } from "@/lib/planos-sistema";
 
 export async function updateSession(
   request: NextRequest
@@ -45,7 +45,16 @@ export async function updateSession(
    * Supabase antes de verificar a sessão.
    */
 
-  if (!manterConectado && !preferencia) {
+  /*
+   * Exceção: links de e-mail (/auth/confirmar).
+   * Eles precisam do cookie do Supabase que
+   * guarda o código de verificação.
+   */
+
+  const linkDeEmail =
+    request.nextUrl.pathname.startsWith("/auth/");
+
+  if (!manterConectado && !preferencia && !linkDeEmail) {
     const resposta =
       NextResponse.next({
         request,
@@ -164,27 +173,126 @@ export async function updateSession(
 
   /*
    * ========================================
-   * PROTEGER DASHBOARD
+   * REDIRECIONAMENTOS
    * ========================================
    */
 
-  if (
-    !claims &&
-    (request.nextUrl.pathname.startsWith(
-      "/dashboard"
-    ) ||
-      request.nextUrl.pathname.startsWith(
-        "/criar-barbearia"
-      ))
+  const caminho = request.nextUrl.pathname;
+
+  function redirecionar(
+    pathname: string,
+    search = ""
   ) {
-    const url =
-      request.nextUrl.clone();
+    const url = request.nextUrl.clone();
+    url.pathname = pathname;
+    url.search = search;
 
-    url.pathname = "/";
+    const resposta = NextResponse.redirect(url);
 
-    return NextResponse.redirect(
-      url
-    );
+    // Mantém a sessão renovada pelo Supabase.
+    supabaseResponse.cookies
+      .getAll()
+      .forEach((cookie) =>
+        resposta.cookies.set(cookie)
+      );
+
+    return resposta;
+  }
+
+  /*
+   * VISITANTE (não logado)
+   *
+   * - dashboard / criar barbearia -> login
+   * - nova senha sem link válido  -> esqueci minha senha
+   * - pagamento de um plano      -> criar conta com o plano
+   * - escolha de plano           -> página inicial
+   */
+
+  if (!claims) {
+    if (
+      caminho.startsWith("/dashboard") ||
+      caminho.startsWith("/criar-barbearia")
+    ) {
+      return redirecionar("/login");
+    }
+
+    if (caminho.startsWith("/redefinir-senha")) {
+      return redirecionar("/recuperar-senha");
+    }
+
+    if (caminho.startsWith("/precos/pagamentos")) {
+      const plano =
+        request.nextUrl.searchParams.get("plano");
+
+      return redirecionar(
+        "/cadastro",
+        plano ? `?plano=${encodeURIComponent(plano)}` : ""
+      );
+    }
+
+    if (caminho.startsWith("/precos")) {
+      return redirecionar("/");
+    }
+
+    return supabaseResponse;
+  }
+
+  /*
+   * USUÁRIO LOGADO
+   *
+   * - página inicial -> dashboard (ou criar barbearia, se ainda não tiver)
+   * - dashboard com acesso vencido -> planos
+   *
+   * Se a consulta falhar (ex.: migração
+   * assinatura_sistema.sql ainda não
+   * executada), o acesso NÃO é bloqueado.
+   */
+
+  if (
+    caminho === "/" ||
+    caminho.startsWith("/dashboard")
+  ) {
+    const { data: status, error: erroStatus } =
+      await supabase.rpc(
+        "status_assinatura_sistema"
+      );
+
+    const assinatura =
+      !erroStatus && Array.isArray(status)
+        ? status[0]
+        : null;
+
+    if (caminho === "/") {
+      const semBarbearia =
+        !erroStatus && !assinatura;
+
+      return redirecionar(
+        semBarbearia
+          ? "/criar-barbearia"
+          : "/dashboard"
+      );
+    }
+
+    if (assinatura && !assinatura.ativo) {
+      return redirecionar(
+        "/precos",
+        "?status=expirado"
+      );
+    }
+
+    // Tela que não faz parte do plano (ex.: Financeiro no Básico).
+    if (
+      assinatura &&
+      telaBloqueadaNoPlano(
+        assinatura.plano_sistema,
+        caminho
+      )
+    ) {
+      return redirecionar(
+        "/precos",
+        "?status=upgrade"
+      );
+    }
   }
 
   return supabaseResponse;

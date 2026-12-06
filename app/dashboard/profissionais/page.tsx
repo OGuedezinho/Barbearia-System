@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { obterIniciais } from "@/lib/formatadores";
 
 type Profissional = {
   id: string;
@@ -264,7 +265,10 @@ export default function ProfissionaisPage() {
         console.error(error);
 
         setErro(
-          "Não foi possível atualizar o profissional."
+          // P0001 = limite do plano (mensagem vem do banco)
+          error.code === "P0001"
+            ? error.message
+            : "Não foi possível atualizar o profissional."
         );
 
         setSalvando(false);
@@ -283,7 +287,10 @@ export default function ProfissionaisPage() {
         console.error(error);
 
         setErro(
-          "Não foi possível cadastrar o profissional."
+          // P0001 = limite do plano (mensagem vem do banco)
+          error.code === "P0001"
+            ? error.message
+            : "Não foi possível cadastrar o profissional."
         );
 
         setSalvando(false);
@@ -330,7 +337,10 @@ export default function ProfissionaisPage() {
       console.error(error);
 
       setErro(
-        "Não foi possível alterar o status."
+        // P0001 = limite do plano (mensagem vem do banco)
+        error.code === "P0001"
+          ? error.message
+          : "Não foi possível alterar o status."
       );
 
       return;
@@ -468,28 +478,6 @@ export default function ProfissionaisPage() {
 
   const inativos =
     profissionais.length - ativos;
-
-  function iniciais(nome: string) {
-    const partes = nome
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-
-    if (partes.length === 0) {
-      return "?";
-    }
-
-    if (partes.length === 1) {
-      return partes[0]
-        .charAt(0)
-        .toUpperCase();
-    }
-
-    return (
-      partes[0].charAt(0) +
-      partes[partes.length - 1].charAt(0)
-    ).toUpperCase();
-  }
 
   return (
     <main className="min-h-screen bg-zinc-950 text-white">
@@ -727,7 +715,7 @@ export default function ProfissionaisPage() {
                           />
                         ) : (
                           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-zinc-800 text-lg font-bold text-zinc-300">
-                            {iniciais(
+                            {obterIniciais(
                               profissional.nome
                             )}
                           </div>

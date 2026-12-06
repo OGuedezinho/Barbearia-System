@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { obterIniciais } from "@/lib/formatadores";
 
 type Cliente = {
   id: string;
@@ -229,23 +230,6 @@ export default function ClientesPage() {
       delete novo[cliente.id];
       return novo;
     });
-  }
-
-  function obterIniciais(nomeCliente: string) {
-    const partes = nomeCliente
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-
-    if (partes.length === 0) return "?";
-    if (partes.length === 1) {
-      return partes[0].slice(0, 2).toUpperCase();
-    }
-
-    return (
-      partes[0][0] +
-      partes[partes.length - 1][0]
-    ).toUpperCase();
   }
 
   function formatarTempoDesdePresenca(dataHora: string | undefined) {

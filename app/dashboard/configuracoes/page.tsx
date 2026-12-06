@@ -197,7 +197,7 @@ export default function Configuracoes() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.push("/");
+        router.push("/login");
         return;
       }
 
@@ -464,7 +464,7 @@ export default function Configuracoes() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push("/");
+      router.push("/login");
       return;
     }
 
@@ -585,7 +585,7 @@ export default function Configuracoes() {
   return (
     <main className="min-h-screen bg-zinc-950 text-white">
 
-      <div className="min-h-screen lg:pl-72">
+      <div className="min-h-screen">
 
         {/* HEADER */}
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { formatarMoeda } from "@/lib/formatadores";
 
 type Periodicidade =
   | "mensal"
@@ -446,16 +447,6 @@ export default function PlanosPage() {
   /* =====================================================
      FORMATAÇÕES
   ===================================================== */
-
-  function formatarMoeda(valor: number) {
-    return valor.toLocaleString(
-      "pt-BR",
-      {
-        style: "currency",
-        currency: "BRL",
-      }
-    );
-  }
 
   function formatarPeriodicidade(
     periodicidade: Periodicidade

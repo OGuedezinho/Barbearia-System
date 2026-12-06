@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { formatarHora, formatarMoeda, obterIniciais } from "@/lib/formatadores";
+import { textoStatus } from "@/lib/status";
 
 type Cliente = {
   id: string;
@@ -79,34 +82,17 @@ export default function ClienteFichaPage() {
     const supabase = createClient();
 
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      router.push("/");
-      return;
-    }
-
-    const {
-      data: barbearia,
+      barbearia,
       error: barbeariaError,
-    } = await supabase
-      .from("barbearias")
-      .select("id")
-      .eq("owner_id", user.id)
-      .single();
+    } = await getBarbeariaDoUsuario();
 
     if (
       barbeariaError ||
       !barbearia
     ) {
       console.error(
-        "ERRO AO BUSCAR BARBEARIA:",
-        JSON.stringify(
-          barbeariaError,
-          null,
-          2
-        )
+        "Erro ao buscar barbearia:",
+        barbeariaError
       );
 
       setCarregando(false);
@@ -367,37 +353,6 @@ export default function ClienteFichaPage() {
     );
   }
 
-  function obterIniciais(
-    nomeCliente: string
-  ) {
-    const partes =
-      nomeCliente
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-
-    if (
-      partes.length === 0
-    ) {
-      return "?";
-    }
-
-    if (
-      partes.length === 1
-    ) {
-      return partes[0]
-        .slice(0, 2)
-        .toUpperCase();
-    }
-
-    return (
-      partes[0][0] +
-      partes[
-        partes.length - 1
-      ][0]
-    ).toUpperCase();
-  }
-
   function formatarData(
     dataHora: string
   ) {
@@ -427,61 +382,6 @@ export default function ClienteFichaPage() {
         year: "numeric",
       }
     );
-  }
-
-  function formatarHora(
-    dataHora: string
-  ) {
-    return new Date(
-      dataHora
-    ).toLocaleTimeString(
-      "pt-BR",
-      {
-        hour: "2-digit",
-        minute: "2-digit",
-      }
-    );
-  }
-
-  function formatarPreco(
-    valor: number
-  ) {
-    return Number(
-      valor
-    ).toLocaleString(
-      "pt-BR",
-      {
-        style: "currency",
-        currency: "BRL",
-      }
-    );
-  }
-
-  function textoStatus(
-    status: string
-  ) {
-    if (
-      status ===
-      "confirmado"
-    ) {
-      return "Confirmado";
-    }
-
-    if (
-      status ===
-      "concluido"
-    ) {
-      return "Concluído";
-    }
-
-    if (
-      status ===
-      "cancelado"
-    ) {
-      return "Cancelado";
-    }
-
-    return "Agendado";
   }
 
   function classeStatus(
@@ -873,7 +773,7 @@ export default function ClienteFichaPage() {
               </p>
 
               <p className="text-xl md:text-2xl font-bold mt-2">
-                {formatarPreco(
+                {formatarMoeda(
                   totalGasto
                 )}
               </p>
@@ -1037,7 +937,7 @@ export default function ClienteFichaPage() {
                               <div className="text-right">
 
                                 <p className="font-semibold text-sm">
-                                  {formatarPreco(
+                                  {formatarMoeda(
                                     servico?.preco ??
                                       0
                                   )}

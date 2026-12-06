@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
+import { formatarMoeda } from "@/lib/formatadores";
 
 type Servico = {
   id: string;
@@ -53,7 +54,7 @@ export default function Servicos() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push("/");
+      router.push("/login");
       return;
     }
 
@@ -122,13 +123,6 @@ if (erroBarbearia || !barbearia) {
           0
         ) / totalServicos
       : 0;
-
-  function formatarPreco(valor: number) {
-    return Number(valor).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
-  }
 
   function formatarDuracao(minutos: number) {
     if (minutos < 60) {
@@ -225,7 +219,7 @@ if (erroBarbearia || !barbearia) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push("/");
+      router.push("/login");
       return;
     }
 
@@ -482,7 +476,7 @@ if (erroBarbearia || !barbearia) {
             </div>
 
             <p className="text-2xl sm:text-3xl font-bold mt-3">
-              {formatarPreco(precoMedio)}
+              {formatarMoeda(precoMedio)}
             </p>
 
             <p className="text-xs text-zinc-500 mt-1">
@@ -613,7 +607,7 @@ if (erroBarbearia || !barbearia) {
                           </p>
 
                           <p className="text-sm font-semibold text-zinc-200 mt-0.5">
-                            {formatarPreco(servico.preco)}
+                            {formatarMoeda(servico.preco)}
                           </p>
                         </div>
 
