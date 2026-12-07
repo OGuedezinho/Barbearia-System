@@ -1,17 +1,25 @@
-# Colocar o Barbeo no ar — passo a passo
+# Colocar o BarberDeck no ar — passo a passo
 
 Faça na ordem. Onde aparecer `SEU-SITE.up.railway.app`, use o endereço real do site no Railway
 (Railway → seu projeto → serviço → **Settings → Networking → Public Networking**).
 
 ---
 
-## 1. Rodar o script de limites dos planos (Supabase)
+## 1. Rodar os scripts novos (Supabase)
 
-1. Supabase → **SQL Editor** → clique no **+** (consulta nova).
-2. Abra `supabase/limites_planos.sql` no VS Code, copie tudo (Ctrl+A, Ctrl+C) e cole no editor.
-3. Clique em **Run**. Deve aparecer **Success. No rows returned**.
+Rode **um de cada vez, nesta ordem**, cada um numa consulta nova:
 
-> Ordem completa dos scripts para um banco novo: `final_migration.sql` → `assinatura_sistema.sql` → `limites_planos.sql`.
+1. `supabase/limites_planos.sql`
+2. `supabase/financeiro_automatico.sql`
+
+Para cada um: Supabase → **SQL Editor** → **+** (consulta nova) → abra o arquivo no VS Code, copie tudo
+(Ctrl+A, Ctrl+C), cole no editor e clique em **Run**. Deve aparecer **Success. No rows returned**.
+
+> **Importante:** rode os dois **antes** de publicar a nova versão (passo 5) e antes de testar no
+> localhost. A agenda e a tela de profissionais já usam as colunas novas e dão erro sem elas.
+>
+> Ordem completa para um banco novo: `final_migration.sql` → `assinatura_sistema.sql` →
+> `limites_planos.sql` → `financeiro_automatico.sql`.
 
 ---
 
@@ -37,7 +45,7 @@ testes. Com clientes de verdade, as confirmações de cadastro param de chegar. 
 ### 3.1 Criar a conta e pegar os dados SMTP
 1. Crie uma conta em **brevo.com** (plano Free).
 2. Menu do seu nome (canto superior direito) → **Senders, Domains & Dedicated IPs** → **Senders** →
-   **Add a sender**: nome `Barbeo`, e-mail que você usa (ex.: seu Gmail). Confirme o e-mail que
+   **Add a sender**: nome `BarberDeck`, e-mail que você usa (ex.: seu Gmail). Confirme o e-mail que
    o Brevo enviar.
 3. Menu do seu nome → **SMTP & API** → aba **SMTP** → **Generate a new SMTP key**. Anote:
    - **SMTP Server**: `smtp-relay.brevo.com`
@@ -49,7 +57,7 @@ testes. Com clientes de verdade, as confirmações de cadastro param de chegar. 
 1. Supabase → **Authentication** → **Emails** → aba **SMTP Settings** → ative **Enable custom SMTP**.
 2. Preencha:
    - **Sender email**: o mesmo e-mail cadastrado como sender no Brevo
-   - **Sender name**: `Barbeo`
+   - **Sender name**: `BarberDeck`
    - **Host**: `smtp-relay.brevo.com`
    - **Port**: `587`
    - **Username**: o Login do Brevo
@@ -65,12 +73,12 @@ testes. Com clientes de verdade, as confirmações de cadastro param de chegar. 
 Supabase → **Authentication** → **Emails** → aba **Templates**.
 
 ### Confirm signup
-- **Subject**: `Confirme seu cadastro no Barbeo`
+- **Subject**: `Confirme seu cadastro no BarberDeck`
 - **Body** (aba Source):
 
 ```html
 <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#18181b">
-  <h2 style="margin:0 0 16px">Bem-vindo ao Barbeo!</h2>
+  <h2 style="margin:0 0 16px">Bem-vindo ao BarberDeck!</h2>
   <p>Falta só confirmar seu e-mail para começar a usar o sistema.</p>
   <p style="margin:28px 0">
     <a href="{{ .ConfirmationURL }}"
@@ -78,12 +86,12 @@ Supabase → **Authentication** → **Emails** → aba **Templates**.
       Confirmar meu e-mail
     </a>
   </p>
-  <p style="color:#71717a;font-size:13px">Se você não criou uma conta no Barbeo, ignore este e-mail.</p>
+  <p style="color:#71717a;font-size:13px">Se você não criou uma conta no BarberDeck, ignore este e-mail.</p>
 </div>
 ```
 
 ### Reset Password
-- **Subject**: `Redefinir sua senha do Barbeo`
+- **Subject**: `Redefinir sua senha do BarberDeck`
 - **Body**:
 
 ```html

@@ -2,7 +2,7 @@
  * Identidade do produto. Para trocar o nome do sistema, altere apenas aqui.
  */
 export const MARCA = {
-  nome: "Barbeo",
+  nome: "BarberDeck",
   slogan: "Gestão para barbearias",
   descricao:
     "Agenda, clientes, profissionais e financeiro da sua barbearia em um só lugar.",

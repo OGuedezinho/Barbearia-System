@@ -1,4 +1,4 @@
--- Barber System: assinatura do sistema (teste grátis de 7 dias + planos pagos)
+-- BarberDeck: assinatura do sistema (teste grátis de 7 dias + planos pagos)
 -- Execute no SQL Editor do Supabase DEPOIS do final_migration.sql.
 --
 -- COMO LIBERAR UM PAGAMENTO (manual, pelo SQL Editor):
@@ -51,7 +51,7 @@ begin
       new.acesso_ate := now() + interval '7 days';
     elsif new.plano_sistema is distinct from old.plano_sistema
        or new.acesso_ate is distinct from old.acesso_ate then
-      raise exception 'O plano do sistema só pode ser alterado pelo administrador do Barber System.';
+      raise exception 'O plano do sistema só pode ser alterado pelo administrador do BarberDeck.';
     end if;
   end if;
 

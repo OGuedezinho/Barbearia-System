@@ -1,4 +1,4 @@
--- Barber System: integração final Agenda + Planos + Financeiro + Profissionais
+-- BarberDeck: integração final Agenda + Planos + Financeiro + Profissionais
 -- Execute no SQL Editor do Supabase.
 
 alter table public.agendamentos add column if not exists origem text not null default 'avulso';

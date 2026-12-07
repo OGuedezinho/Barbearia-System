@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     siteName: MARCA.nome,
     locale: "pt_BR",
     type: "website",
-    images: [{ url: "/marca/barbeo-compartilhar.png", width: 1200, height: 630 }],
+    images: [{ url: "/marca/barberdeck-compartilhar.png", width: 1200, height: 630 }],
   },
 };
 

@@ -15,6 +15,7 @@ type Profissional = {
   foto_url: string | null;
   ativo: boolean;
   observacoes: string | null;
+  comissao_percentual: number | null;
 };
 
 type Formulario = {
@@ -25,6 +26,7 @@ type Formulario = {
   foto_url: string;
   ativo: boolean;
   observacoes: string;
+  comissao_percentual: string;
 };
 
 const formularioInicial: Formulario = {
@@ -35,6 +37,7 @@ const formularioInicial: Formulario = {
   foto_url: "",
   ativo: true,
   observacoes: "",
+  comissao_percentual: "",
 };
 
 export default function ProfissionaisPage() {
@@ -111,7 +114,7 @@ export default function ProfissionaisPage() {
     const { data, error } = await supabase
       .from("profissionais")
       .select(
-        "id, barbearia_id, nome, telefone, email, cargo, foto_url, ativo, observacoes"
+        "id, barbearia_id, nome, telefone, email, cargo, foto_url, ativo, observacoes, comissao_percentual"
       )
       .eq("barbearia_id", barbearia.id)
       .order("ativo", {
@@ -171,6 +174,9 @@ export default function ProfissionaisPage() {
       ativo: profissional.ativo,
       observacoes:
         profissional.observacoes ?? "",
+      comissao_percentual: profissional.comissao_percentual
+        ? String(profissional.comissao_percentual).replace(".", ",")
+        : "",
     });
 
     setErro("");
@@ -223,12 +229,22 @@ export default function ProfissionaisPage() {
       return;
     }
 
+    const comissao = Number(
+      formulario.comissao_percentual.replace(",", ".") || 0
+    );
+
+    if (!Number.isFinite(comissao) || comissao < 0 || comissao > 100) {
+      setErro("A comissão deve ser um número entre 0 e 100.");
+      return;
+    }
+
     setSalvando(true);
     setErro("");
     setSucesso("");
 
     const dados = {
       barbearia_id: barbeariaId,
+      comissao_percentual: comissao,
       nome,
       telefone:
         formulario.telefone.trim() ||
@@ -817,6 +833,12 @@ export default function ProfissionaisPage() {
                       )}
                     </div>
 
+                    {Number(profissional.comissao_percentual) > 0 && (
+                      <p className="mt-3 text-xs text-zinc-400">
+                        Comissão: {String(profissional.comissao_percentual).replace(".", ",")}%
+                      </p>
+                    )}
+
                     {/* OBSERVAÇÃO */}
 
                     {profissional.observacoes && (
@@ -1185,6 +1207,31 @@ export default function ProfissionaisPage() {
                       />
                     </button>
                   </div>
+                </div>
+
+                {/* COMISSÃO */}
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-zinc-300">
+                    Comissão (%)
+                  </label>
+
+                  <input
+                    inputMode="decimal"
+                    value={formulario.comissao_percentual}
+                    onChange={(e) =>
+                      atualizarCampo(
+                        "comissao_percentual",
+                        e.target.value
+                      )
+                    }
+                    placeholder="Ex.: 40"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-600 focus:border-zinc-600"
+                  />
+
+                  <p className="mt-1.5 text-xs text-zinc-500">
+                    Percentual sobre os atendimentos. O Financeiro calcula quanto pagar.
+                  </p>
                 </div>
 
                 {/* OBSERVAÇÕES */}

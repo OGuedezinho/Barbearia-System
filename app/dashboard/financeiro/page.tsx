@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
 import { formatarMoeda } from "@/lib/formatadores";
+import { FORMAS_PAGAMENTO } from "@/lib/financeiro";
 
 type Pagamento = {
   id: string;
@@ -17,6 +18,7 @@ type Pagamento = {
   descricao: string | null;
   data_pagamento: string;
   criado_em: string;
+  origem?: string | null;
 };
 
 type Cliente = {
@@ -27,15 +29,23 @@ type Cliente = {
 type Profissional = {
   id: string;
   nome: string;
+  comissao_percentual?: number | null;
 };
 
-const formasPagamento = [
-  { value: "pix", label: "PIX" },
-  { value: "dinheiro", label: "Dinheiro" },
-  { value: "cartao", label: "Cartão" },
-  { value: "transferencia", label: "Transferência" },
-  { value: "outro", label: "Outro" },
+const formasPagamento = FORMAS_PAGAMENTO.map(({ value, label }) => ({ value, label }));
+
+const PERIODOS = [
+  { value: "hoje", label: "Hoje" },
+  { value: "7", label: "7 dias" },
+  { value: "30", label: "30 dias" },
+  { value: "90", label: "90 dias" },
+  { value: "todos", label: "Tudo" },
 ];
+
+const NOMES_ORIGEM: Record<string, string> = {
+  avulso: "Atendimento",
+  plano: "Plano de cortes",
+};
 
 const statusPagamento = [
   { value: "pago", label: "Pago" },
@@ -71,7 +81,7 @@ export default function FinanceiroPage() {
   const [descricao, setDescricao] = useState("");
   const [dataPagamento, setDataPagamento] = useState("");
 
-  const [filtroPeriodo, setFiltroPeriodo] = useState("30");
+  const [filtroPeriodo, setFiltroPeriodo] = useState("hoje");
   const [filtroForma, setFiltroForma] = useState("todos");
   const [filtroStatus, setFiltroStatus] = useState("todos");
 
@@ -133,7 +143,7 @@ export default function FinanceiroPage() {
 
       supabase
         .from("profissionais")
-        .select("id, nome")
+        .select("id, nome, comissao_percentual")
         .eq("barbearia_id", barbearia.id)
         .order("nome", {
           ascending: true,
@@ -444,7 +454,14 @@ export default function FinanceiroPage() {
             pagamento.data_pagamento
           );
 
-          if (
+          if (filtroPeriodo === "hoje") {
+            if (
+              data.toDateString() !==
+              agora.toDateString()
+            ) {
+              return false;
+            }
+          } else if (
             filtroPeriodo !==
             "todos"
           ) {
@@ -581,6 +598,47 @@ export default function FinanceiroPage() {
       1
     );
 
+  /*
+   * Produção e comissão por profissional (somente pagos, no período).
+   */
+  const porProfissional = useMemo(() => {
+    const grupos = new Map<
+      string,
+      { id: string | null; nome: string; total: number; quantidade: number; percentual: number }
+    >();
+
+    for (const pagamento of pagamentosPagos) {
+      const chave = pagamento.profissional_id ?? "sem";
+      const profissional = profissionais.find(
+        (item) => item.id === pagamento.profissional_id
+      );
+
+      const grupo = grupos.get(chave) ?? {
+        id: pagamento.profissional_id,
+        nome: profissional?.nome ?? "Sem profissional",
+        total: 0,
+        quantidade: 0,
+        percentual: Number(profissional?.comissao_percentual ?? 0),
+      };
+
+      grupo.total += Number(pagamento.valor);
+      grupo.quantidade += 1;
+      grupos.set(chave, grupo);
+    }
+
+    return [...grupos.values()]
+      .map((grupo) => ({
+        ...grupo,
+        comissao: grupo.id ? (grupo.total * grupo.percentual) / 100 : 0,
+      }))
+      .sort((a, b) => b.total - a.total);
+  }, [pagamentosPagos, profissionais]);
+
+  const totalComissoes = porProfissional.reduce(
+    (soma, item) => soma + item.comissao,
+    0
+  );
+
   const totalCancelado =
     pagamentosFiltrados
       .filter(
@@ -655,6 +713,25 @@ export default function FinanceiroPage() {
               + Novo pagamento
             </button>
           )}
+        </div>
+
+        {/* PERÍODO */}
+
+        <div className="mb-4 flex flex-wrap gap-2">
+          {PERIODOS.map((periodo) => (
+            <button
+              key={periodo.value}
+              type="button"
+              onClick={() => setFiltroPeriodo(periodo.value)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                filtroPeriodo === periodo.value
+                  ? "bg-white text-black"
+                  : "border border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-white"
+              }`}
+            >
+              {periodo.label}
+            </button>
+          ))}
         </div>
 
         {/* CARDS */}
@@ -838,38 +915,73 @@ export default function FinanceiroPage() {
           </div>
         </div>
 
+        {/* POR PROFISSIONAL (somente o dono vê as comissões) */}
+
+        {tipoUsuario === "dono" && porProfissional.length > 0 && (
+          <div className="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+            <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold">Por profissional</h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Produção e comissão no período selecionado
+                </p>
+              </div>
+              {totalComissoes > 0 && (
+                <p className="text-sm text-zinc-400">
+                  Total de comissões:{" "}
+                  <span className="font-semibold text-white">
+                    {formatarMoeda(totalComissoes)}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] text-sm">
+                <thead>
+                  <tr className="border-b border-zinc-800 text-left text-xs text-zinc-500">
+                    <th className="pb-2 font-medium">Profissional</th>
+                    <th className="pb-2 text-right font-medium">Atendimentos</th>
+                    <th className="pb-2 text-right font-medium">Produção</th>
+                    <th className="pb-2 text-right font-medium">Comissão</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {porProfissional.map((item) => (
+                    <tr key={item.id ?? "sem"} className="border-b border-zinc-800/60 last:border-0">
+                      <td className="py-3 font-medium">{item.nome}</td>
+                      <td className="py-3 text-right text-zinc-400">{item.quantidade}</td>
+                      <td className="py-3 text-right">{formatarMoeda(item.total)}</td>
+                      <td className="py-3 text-right">
+                        {item.id && item.percentual > 0 ? (
+                          <span className="font-semibold text-emerald-400">
+                            {formatarMoeda(item.comissao)}
+                            <span className="ml-1 text-xs font-normal text-zinc-500">
+                              ({String(item.percentual).replace(".", ",")}%)
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-zinc-600">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {porProfissional.some((item) => item.id && item.percentual === 0) && (
+              <p className="mt-3 text-xs text-zinc-500">
+                Para calcular a comissão, informe o percentual no cadastro do profissional.
+              </p>
+            )}
+          </div>
+        )}
+
         {/* FILTROS */}
 
         <div className="mb-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
           <div className="flex flex-col gap-3 md:flex-row">
-
-            <select
-              value={
-                filtroPeriodo
-              }
-              onChange={(e) =>
-                setFiltroPeriodo(
-                  e.target.value
-                )
-              }
-              className="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm outline-none"
-            >
-              <option value="7">
-                Últimos 7 dias
-              </option>
-
-              <option value="30">
-                Últimos 30 dias
-              </option>
-
-              <option value="90">
-                Últimos 90 dias
-              </option>
-
-              <option value="todos">
-                Todo o período
-              </option>
-            </select>
 
             <select
               value={filtroForma}
@@ -1022,6 +1134,14 @@ export default function FinanceiroPage() {
                             }
                           </p>
                         )}
+
+                        <span className="mt-1.5 inline-block rounded-full border border-zinc-800 px-2 py-0.5 text-[10px] uppercase tracking-wide text-zinc-500">
+                          {pagamento.origem === "plano"
+                            ? NOMES_ORIGEM.plano
+                            : pagamento.agendamento_id
+                              ? NOMES_ORIGEM.avulso
+                              : "Lançamento manual"}
+                        </span>
 
                       </div>
                     </div>

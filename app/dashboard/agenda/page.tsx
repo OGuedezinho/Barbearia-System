@@ -6,6 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
 import { formatarHora, formatarMoeda } from "@/lib/formatadores";
 import { textoStatus } from "@/lib/status";
+import { nomeFormaPagamento } from "@/lib/financeiro";
+import ModalFecharAtendimento, {
+  type DadosFechamento,
+  type ProfissionalAgenda,
+} from "@/components/agenda/ModalFecharAtendimento";
 
 type Cliente = {
   id: string;
@@ -44,6 +49,9 @@ type AssinaturaPlano = {
 
 type Agendamento = {
   origem?: string | null;
+  profissional_id?: string | null;
+  forma_pagamento?: string | null;
+  valor_cobrado?: number | null;
 assinatura_plano_id?: string | null;
 plano_id?: string | null;
   id: string;
@@ -100,6 +108,16 @@ const [assinaturaPlanoId, setAssinaturaPlanoId] =
 
 const [carregandoPlanosCliente, setCarregandoPlanosCliente] =
   useState(false);
+
+  // Cliente cadastrado escolhido pelo nome (null = cliente avulso, só o nome).
+  const [clienteId, setClienteId] = useState<string | null>(null);
+  const [profissionais, setProfissionais] = useState<ProfissionalAgenda[]>([]);
+  const [profissionalId, setProfissionalId] = useState("");
+
+  // Fechamento do atendimento (Concluir).
+  const [fechandoAtendimento, setFechandoAtendimento] = useState(false);
+  const [salvandoFechamento, setSalvandoFechamento] = useState(false);
+  const [erroFechamento, setErroFechamento] = useState("");
 
   
   const [servicosSelecionados, setServicosSelecionados] =
@@ -307,8 +325,6 @@ if (erroBarbearia || !barbearia) {
   return;
 }
 
-setBarbeariaId(barbearia.id);
-
     setBarbeariaId(barbearia.id);
     setBarbeariaNome(barbearia.nome || "");
 setWhatsappBarbearia(barbearia.whatsapp || "");
@@ -350,6 +366,20 @@ setMensagemConfirmacao(
     } else {
       setServicos(servicosData ?? []);
     }
+
+    const { data: profissionaisData, error: profissionaisError } =
+      await supabase
+        .from("profissionais")
+        .select("id, nome")
+        .eq("barbearia_id", barbearia.id)
+        .eq("ativo", true)
+        .order("nome", { ascending: true });
+
+    if (profissionaisError) {
+      console.error("ERRO AO BUSCAR PROFISSIONAIS:", profissionaisError);
+    } else {
+      setProfissionais(profissionaisData ?? []);
+    }
   }
 
   async function carregarAgendamentos() {
@@ -373,6 +403,9 @@ setMensagemConfirmacao(
   origem,
   assinatura_plano_id,
   plano_id,
+  profissional_id,
+  forma_pagamento,
+  valor_cobrado,
   clientes (
     id,
     nome,
@@ -650,7 +683,11 @@ if (idsServicos.length > 0) {
     }
 
     setClienteNome("");
-    setTipoAtendimento("plano");
+    setClienteId(null);
+    setProfissionalId(
+      profissionais.length === 1 ? profissionais[0].id : ""
+    );
+    setTipoAtendimento("avulso");
     setAssinaturasPlano([]);
     setAssinaturaPlanoId("");
     setServicosSelecionados([]);
@@ -727,6 +764,291 @@ if (idsServicos.length > 0) {
 
 
 
+  /*
+   * ==========================
+   * CLIENTE CADASTRADO E PLANO
+   * ==========================
+   *
+   * O nome continua livre (agendar sem cadastrar).
+   * Se for um cliente cadastrado, ele é vinculado
+   * e os planos de cortes dele aparecem.
+   */
+
+  const sugestoesClientes = useMemo(() => {
+    const busca = clienteNome.trim().toLowerCase();
+
+    if (busca.length < 2 || clienteId) {
+      return [];
+    }
+
+    return clientes
+      .filter((cliente) =>
+        cliente.nome.toLowerCase().includes(busca)
+      )
+      .slice(0, 5);
+  }, [clienteNome, clienteId, clientes]);
+
+  function digitarNomeCliente(nome: string) {
+    setClienteNome(nome);
+
+    if (clienteId) {
+      // Mudou o nome: deixa de ser o cliente cadastrado escolhido.
+      setClienteId(null);
+      setAssinaturasPlano([]);
+      setAssinaturaPlanoId("");
+      setTipoAtendimento("avulso");
+    }
+  }
+
+  function escolherClienteCadastrado(cliente: Cliente) {
+    setClienteNome(cliente.nome);
+    setClienteId(cliente.id);
+    void carregarPlanosDoCliente(cliente.id);
+  }
+
+  async function carregarPlanosDoCliente(idCliente: string) {
+    setAssinaturasPlano([]);
+    setAssinaturaPlanoId("");
+    setTipoAtendimento("avulso");
+
+    if (!idCliente || !barbeariaId) {
+      return;
+    }
+
+    setCarregandoPlanosCliente(true);
+
+    const supabase = createClient();
+
+    const { data: assinaturas, error } = await supabase
+      .from("assinaturas_planos")
+      .select("id, plano_id, data_vencimento, status")
+      .eq("barbearia_id", barbeariaId)
+      .eq("cliente_id", idCliente)
+      .in("status", ["ativo", "vencendo"]);
+
+    if (error) {
+      console.error("ERRO AO BUSCAR PLANOS DO CLIENTE:", error);
+      setCarregandoPlanosCliente(false);
+      return;
+    }
+
+    const hoje = obterDataString(new Date());
+
+    const validas = (assinaturas ?? []).filter(
+      (assinatura) =>
+        !assinatura.data_vencimento ||
+        assinatura.data_vencimento >= hoje
+    );
+
+    const { data: planosData } = validas.length
+      ? await supabase
+          .from("planos")
+          .select("id, nome")
+          .in("id", [...new Set(validas.map((item) => item.plano_id))])
+      : { data: [] };
+
+    const nomesPlanos = new Map(
+      (planosData ?? []).map((plano) => [plano.id, plano.nome])
+    );
+
+    // Utilizações do período atual (o banco já considera a renovação).
+    const comUsos = await Promise.all(
+      validas.map(async (assinatura) => {
+        const { data: usos } = await supabase.rpc(
+          "obter_usos_plano",
+          { p_assinatura_id: assinatura.id }
+        );
+
+        return {
+          id: assinatura.id,
+          plano_id: assinatura.plano_id,
+          plano_nome: nomesPlanos.get(assinatura.plano_id) || "Plano",
+          data_vencimento: assinatura.data_vencimento,
+          status: assinatura.status,
+          servicos: (usos ?? []).map(
+            (uso: {
+              servico_id: string;
+              quantidade_total: number;
+              quantidade_usada: number;
+              quantidade_restante: number;
+            }) => ({
+              servico_id: uso.servico_id,
+              quantidade: uso.quantidade_total,
+              usado: uso.quantidade_usada,
+              restante: uso.quantidade_restante,
+            })
+          ),
+        } satisfies AssinaturaPlano;
+      })
+    );
+
+    setAssinaturasPlano(comUsos);
+
+    if (comUsos.length > 0) {
+      // Cliente com plano: já sugere usar o plano.
+      setTipoAtendimento("plano");
+      setAssinaturaPlanoId(comUsos[0].id);
+    }
+
+    setCarregandoPlanosCliente(false);
+  }
+
+  function assinaturaPlanoSelecionadaAtual() {
+    return (
+      assinaturasPlano.find(
+        (assinatura) => assinatura.id === assinaturaPlanoId
+      ) ?? null
+    );
+  }
+
+  function validarServicosDoPlano() {
+    if (tipoAtendimento !== "plano") {
+      return true;
+    }
+
+    const assinatura = assinaturaPlanoSelecionadaAtual();
+
+    if (!assinatura) {
+      setMensagem("Selecione o plano que será utilizado.");
+      return false;
+    }
+
+    for (const servicoId of servicosSelecionados) {
+      const item = assinatura.servicos.find(
+        (servico) => servico.servico_id === servicoId
+      );
+      const nome =
+        servicos.find((servico) => servico.id === servicoId)
+          ?.nome || "selecionado";
+
+      if (!item) {
+        setMensagem(`O serviço "${nome}" não faz parte do plano. Marque o atendimento como avulso.`);
+        return false;
+      }
+
+      if (item.restante <= 0) {
+        setMensagem(`O serviço "${nome}" não tem mais utilizações no plano neste período.`);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  async function registrarUsosDoPlano(
+    agendamentoId: string,
+    assinaturaId: string
+  ) {
+    const supabase = createClient();
+
+    for (const servicoId of servicosSelecionados) {
+      const { error } = await supabase.rpc("registrar_uso_plano", {
+        p_assinatura_id: assinaturaId,
+        p_agendamento_id: agendamentoId,
+        p_servico_id: servicoId,
+      });
+
+      if (error) {
+        throw new Error(
+          error.message || "Não foi possível descontar o serviço do plano."
+        );
+      }
+    }
+  }
+
+  /*
+   * ==========================
+   * PROFISSIONAL DO ATENDIMENTO
+   * ==========================
+   */
+
+  async function alterarProfissionalDoAgendamento(novoId: string) {
+    if (!agendamentoSelecionado) {
+      return;
+    }
+
+    const supabase = createClient();
+
+    const { error } = await supabase
+      .from("agendamentos")
+      .update({ profissional_id: novoId || null })
+      .eq("id", agendamentoSelecionado.id)
+      .eq("barbearia_id", barbeariaId);
+
+    if (error) {
+      console.error("ERRO AO ALTERAR PROFISSIONAL:", error);
+      setMensagem("Não foi possível alterar o profissional.");
+      return;
+    }
+
+    setAgendamentoSelecionado({
+      ...agendamentoSelecionado,
+      profissional_id: novoId || null,
+    });
+
+    await carregarAgendamentos();
+  }
+
+  function nomeProfissional(id: string | null | undefined) {
+    return profissionais.find((profissional) => profissional.id === id)?.nome ?? null;
+  }
+
+  /*
+   * ==========================
+   * FECHAR ATENDIMENTO (CONCLUIR)
+   * ==========================
+   *
+   * Grava valor, forma e profissional junto com o
+   * status "concluido". O banco lança o pagamento
+   * no financeiro (supabase/financeiro_automatico.sql).
+   */
+
+  function abrirFechamento() {
+    setErroFechamento("");
+    setFechandoAtendimento(true);
+  }
+
+  async function fecharAtendimento(dados: DadosFechamento) {
+    if (!agendamentoSelecionado) {
+      return;
+    }
+
+    setSalvandoFechamento(true);
+    setErroFechamento("");
+
+    const supabase = createClient();
+
+    const { error } = await supabase
+      .from("agendamentos")
+      .update({
+        status: "concluido",
+        valor_cobrado: dados.valor,
+        forma_pagamento: dados.formaPagamento,
+        profissional_id: dados.profissionalId,
+      })
+      .eq("id", agendamentoSelecionado.id)
+      .eq("barbearia_id", barbeariaId);
+
+    setSalvandoFechamento(false);
+
+    if (error) {
+      console.error("ERRO AO FECHAR ATENDIMENTO:", error);
+      setErroFechamento("Não foi possível concluir o atendimento.");
+      return;
+    }
+
+    setAgendamentoSelecionado({
+      ...agendamentoSelecionado,
+      status: "concluido",
+      valor_cobrado: dados.valor,
+      forma_pagamento: dados.formaPagamento,
+      profissional_id: dados.profissionalId,
+    });
+
+    setFechandoAtendimento(false);
+    await carregarAgendamentos();
+  }
+
 async function criarAgendamento(
   e: React.FormEvent<HTMLFormElement>
 ) {
@@ -748,6 +1070,13 @@ async function criarAgendamento(
     return;
   }
 
+  if (!validarServicosDoPlano()) {
+    return;
+  }
+
+  const usarPlano =
+    tipoAtendimento === "plano" && Boolean(assinaturaPlanoId);
+
   setSalvando(true);
 
   const supabase = createClient();
@@ -760,11 +1089,17 @@ async function criarAgendamento(
     .from("agendamentos")
     .insert({
       barbearia_id: barbeariaId,
-      cliente_id: null,
+      cliente_id: clienteId,
       cliente_nome: clienteNome.trim(),
       servico_id: primeiroServico,
       data_hora: dataHora.toISOString(),
       status: "agendado",
+      profissional_id: profissionalId || null,
+      origem: usarPlano ? "plano" : "avulso",
+      assinatura_plano_id: usarPlano ? assinaturaPlanoId : null,
+      plano_id: usarPlano
+        ? assinaturaPlanoSelecionadaAtual()?.plano_id ?? null
+        : null,
       observacoes: observacoes.trim() || null,
     })
     .select("id")
@@ -801,9 +1136,34 @@ async function criarAgendamento(
     return;
   }
 
+  if (usarPlano) {
+    try {
+      await registrarUsosDoPlano(novoAgendamento.id, assinaturaPlanoId);
+    } catch (erroPlano) {
+      console.error("ERRO AO DESCONTAR DO PLANO:", erroPlano);
+
+      await supabase
+        .from("agendamentos")
+        .delete()
+        .eq("id", novoAgendamento.id)
+        .eq("barbearia_id", barbeariaId);
+
+      setMensagem(
+        erroPlano instanceof Error
+          ? erroPlano.message
+          : "Não foi possível descontar o atendimento do plano."
+      );
+      setSalvando(false);
+      return;
+    }
+  }
+
   setMostrarModal(false);
   setSalvando(false);
   setClienteNome("");
+  setClienteId(null);
+  setAssinaturasPlano([]);
+  setAssinaturaPlanoId("");
   setServicosSelecionados([]);
 
   await carregarAgendamentos();
@@ -2362,16 +2722,126 @@ async function criarAgendamento(
   <input
     type="text"
     value={clienteNome}
-    onChange={(e) => setClienteNome(e.target.value)}
+    onChange={(e) => digitarNomeCliente(e.target.value)}
     placeholder="Digite o nome do cliente"
+    autoComplete="off"
     required
     className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-3 outline-none focus:border-white"
   />
 
+  {/* Sugestões de clientes cadastrados */}
+  {sugestoesClientes.length > 0 && (
+    <div className="mt-2 overflow-hidden rounded-lg border border-zinc-700 bg-zinc-950">
+      {sugestoesClientes.map((cliente) => (
+        <button
+          key={cliente.id}
+          type="button"
+          onClick={() => escolherClienteCadastrado(cliente)}
+          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-zinc-800"
+        >
+          <span className="truncate">{cliente.nome}</span>
+          <span className="shrink-0 text-[11px] text-zinc-500">cadastrado</span>
+        </button>
+      ))}
+    </div>
+  )}
+
   <p className="text-xs text-zinc-500 mt-2">
-    Não é necessário cadastrar o cliente previamente.
+    {clienteId
+      ? "✓ Cliente cadastrado."
+      : "Não é necessário cadastrar o cliente previamente."}
   </p>
 </div>
+
+              {/* PLANO DO CLIENTE */}
+
+              {carregandoPlanosCliente && (
+                <p className="text-xs text-zinc-500">Verificando planos do cliente...</p>
+              )}
+
+              {assinaturasPlano.length > 0 && (
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
+                  <p className="text-sm font-medium">Este cliente tem plano de cortes</p>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTipoAtendimento("plano")}
+                      className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
+                        tipoAtendimento === "plano"
+                          ? "border-white bg-white text-black"
+                          : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                      }`}
+                    >
+                      Usar o plano
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTipoAtendimento("avulso")}
+                      className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
+                        tipoAtendimento !== "plano"
+                          ? "border-white bg-white text-black"
+                          : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                      }`}
+                    >
+                      Cobrar avulso
+                    </button>
+                  </div>
+
+                  {tipoAtendimento === "plano" && (
+                    <div className="space-y-2">
+                      {assinaturasPlano.length > 1 && (
+                        <select
+                          value={assinaturaPlanoId}
+                          onChange={(e) => setAssinaturaPlanoId(e.target.value)}
+                          className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-white"
+                        >
+                          {assinaturasPlano.map((assinatura) => (
+                            <option key={assinatura.id} value={assinatura.id}>
+                              {assinatura.plano_nome}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      <ul className="space-y-1 text-xs text-zinc-400">
+                        {assinaturaPlanoSelecionadaAtual()?.servicos.map((item) => (
+                          <li key={item.servico_id} className="flex justify-between gap-3">
+                            <span className="truncate">
+                              {servicos.find((servico) => servico.id === item.servico_id)?.nome ?? "Serviço"}
+                            </span>
+                            <span className={item.restante > 0 ? "text-emerald-400" : "text-red-400"}>
+                              {item.restante} de {item.quantidade} restantes
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* PROFISSIONAL */}
+
+              {profissionais.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Profissional
+                  </label>
+                  <select
+                    value={profissionalId}
+                    onChange={(e) => setProfissionalId(e.target.value)}
+                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-3 outline-none focus:border-white"
+                  >
+                    <option value="">Qualquer profissional</option>
+                    {profissionais.map((profissional) => (
+                      <option key={profissional.id} value={profissional.id}>
+                        {profissional.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               {/* SERVIÇOS */}
 
               <div>
@@ -2634,6 +3104,24 @@ async function criarAgendamento(
 
       {/* FICHA */}
 
+      {fechandoAtendimento && agendamentoSelecionado && (
+        <ModalFecharAtendimento
+          clienteNome={
+            agendamentoSelecionado.cliente?.nome ??
+            agendamentoSelecionado.cliente_nome ??
+            ""
+          }
+          valorSugerido={obterPrecoAgendamento(agendamentoSelecionado)}
+          pagoPeloPlano={agendamentoSelecionado.origem === "plano"}
+          profissionais={profissionais}
+          profissionalInicial={agendamentoSelecionado.profissional_id ?? null}
+          salvando={salvandoFechamento}
+          erro={erroFechamento}
+          onConfirmar={fecharAtendimento}
+          onFechar={() => setFechandoAtendimento(false)}
+        />
+      )}
+
       {mostrarFicha &&
         agendamentoSelecionado && (
 
@@ -2690,6 +3178,7 @@ async function criarAgendamento(
                         {agendamentoSelecionado
                           .cliente
                           ?.nome ??
+                          agendamentoSelecionado.cliente_nome ??
                           "Não informado"}
                       </p>
                     </div>
@@ -2722,6 +3211,53 @@ async function criarAgendamento(
 
                   </div>
 
+                </div>
+
+                {/* ATENDIMENTO: PROFISSIONAL, PLANO E PAGAMENTO */}
+
+                <div>
+                  <h4 className="text-sm font-semibold text-zinc-300 mb-3">
+                    Atendimento
+                  </h4>
+
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-xs text-zinc-500">Tipo</p>
+                      <span className="rounded-full border border-zinc-700 px-2.5 py-1 text-xs">
+                        {agendamentoSelecionado.origem === "plano" ? "Pelo plano de cortes" : "Avulso"}
+                      </span>
+                    </div>
+
+                    {profissionais.length > 0 && (
+                      <div>
+                        <p className="text-xs text-zinc-500 mb-2">Profissional</p>
+                        <select
+                          value={agendamentoSelecionado.profissional_id ?? ""}
+                          onChange={(e) => alterarProfissionalDoAgendamento(e.target.value)}
+                          className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-white"
+                        >
+                          <option value="">Não informado</option>
+                          {profissionais.map((profissional) => (
+                            <option key={profissional.id} value={profissional.id}>
+                              {profissional.nome}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {agendamentoSelecionado.status === "concluido" &&
+                      agendamentoSelecionado.origem !== "plano" &&
+                      agendamentoSelecionado.valor_cobrado != null && (
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-xs text-zinc-500">Recebido</p>
+                          <p className="text-sm font-semibold text-emerald-400">
+                            {formatarMoeda(agendamentoSelecionado.valor_cobrado)} ·{" "}
+                            {nomeFormaPagamento(agendamentoSelecionado.forma_pagamento)}
+                          </p>
+                        </div>
+                      )}
+                  </div>
                 </div>
 
                 {/* SERVIÇOS */}
@@ -2842,11 +3378,7 @@ async function criarAgendamento(
                     </button>
 
                     <button
-                      onClick={() =>
-                        alterarStatus(
-                          "concluido"
-                        )
-                      }
+                      onClick={abrirFechamento}
                       className="border border-green-800 text-green-400 py-2.5 rounded-lg text-xs hover:bg-green-950/30 transition"
                     >
                       ✓ Concluir

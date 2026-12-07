@@ -1,4 +1,4 @@
--- Barbeo: limites de cada plano do sistema
+-- BarberDeck: limites de cada plano do sistema
 -- Execute no SQL Editor do Supabase DEPOIS do assinatura_sistema.sql.
 --
 --   Profissionais ativos:  teste = ilimitado | basico = 1 | profissional = 5 | premium = ilimitado

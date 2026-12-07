@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getBarbeariaDoUsuario } from "@/lib/barbearia";
 import { formatarMoeda } from "@/lib/formatadores";
+import { nomeFormaPagamento } from "@/lib/financeiro";
+import RegistrarPagamentoCobranca from "@/components/planos/RegistrarPagamentoCobranca";
 
 type Periodicidade =
   | "mensal"
@@ -1320,6 +1322,18 @@ export default function PlanosPage() {
           total + Number(item.valor),
         0
       );
+
+  /** Pendente com vencimento já passado aparece como "atrasado". */
+  function statusRealCobranca(cobranca: Cobranca): Cobranca["status"] {
+    if (
+      cobranca.status === "pendente" &&
+      cobranca.data_vencimento < obterDataAtual()
+    ) {
+      return "atrasado";
+    }
+
+    return cobranca.status;
+  }
 
   function cobrancasDaAssinatura(
     assinaturaId: string
@@ -2814,22 +2828,34 @@ export default function PlanosPage() {
                                                   <div className="flex items-center gap-3">
 
                                                     {cobranca.forma_pagamento && (
-                                                      <span className="text-xs text-zinc-500 capitalize">
-                                                        {
+                                                      <span className="text-xs text-zinc-500">
+                                                        {nomeFormaPagamento(
                                                           cobranca.forma_pagamento
-                                                        }
+                                                        )}
                                                       </span>
                                                     )}
 
                                                     <span
                                                       className={`px-2.5 py-1 rounded-full text-xs font-medium ${classeStatusCobranca(
-                                                        cobranca.status
+                                                        statusRealCobranca(cobranca)
                                                       )}`}
                                                     >
                                                       {nomeStatusCobranca(
-                                                        cobranca.status
+                                                        statusRealCobranca(cobranca)
                                                       )}
                                                     </span>
+
+                                                    {(cobranca.status === "pendente" ||
+                                                      cobranca.status === "atrasado") &&
+                                                      planoDetalhes && (
+                                                        <RegistrarPagamentoCobranca
+                                                          cobrancaId={cobranca.id}
+                                                          onPago={() => {
+                                                            void abrirDetalhes(planoDetalhes);
+                                                            void carregarPlanos();
+                                                          }}
+                                                        />
+                                                      )}
 
                                                   </div>
 

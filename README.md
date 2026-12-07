@@ -1,4 +1,4 @@
-# Barbeo
+# BarberDeck
 
 > Para colocar no ar (Supabase, e-mails, Railway), siga [docs/CONFIGURAR-PRODUCAO.md](docs/CONFIGURAR-PRODUCAO.md).
 
@@ -36,6 +36,7 @@ Execute no SQL Editor do Supabase, nesta ordem:
 1. `supabase/final_migration.sql`
 2. `supabase/assinatura_sistema.sql` (teste grátis de 7 dias e planos do sistema)
 3. `supabase/limites_planos.sql` (limite de profissionais por plano)
+4. `supabase/financeiro_automatico.sql` (pagamento ao concluir atendimento, renovação dos planos de cortes, comissões)
 
 Não coloque chaves secretas no GitHub.
 
@@ -72,3 +73,4 @@ Com o acesso vencido, o dashboard redireciona para `/precos?status=expirado`.
 - Mensagem personalizada e confirmação por WhatsApp via `wa.me`.
 - Separação por `barbearia_id` e RLS.
 - Página de planos do sistema com pagamento Pix, teste grátis de 7 dias e bloqueio ao vencer.
+- Financeiro automático: ao concluir um atendimento o barbeiro informa valor e forma de pagamento e o lançamento é feito sozinho; cancelar estorna; cobranças de planos de cortes pagas entram no financeiro, renovam o plano e geram a próxima cobrança; produção e comissão por profissional.

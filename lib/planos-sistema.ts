@@ -53,7 +53,8 @@ export const PLANOS_SISTEMA: PlanoSistema[] = [
     recursos: [
       "Tudo do plano Básico",
       "Até 5 profissionais ativos",
-      "Controle financeiro completo",
+      "Controle financeiro com caixa do dia",
+      "Comissão de cada profissional calculada automaticamente",
       "Planos de cortes para seus clientes",
       "Atendimentos pelo plano direto na agenda",
     ],
