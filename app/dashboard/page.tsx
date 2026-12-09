@@ -7,6 +7,7 @@ import { getBarbeariaDoUsuario } from "@/lib/barbearia";
 import { formatarHora, formatarMoeda } from "@/lib/formatadores";
 import { textoStatus } from "@/lib/status";
 import { MARCA } from "@/lib/marca";
+import Estatisticas from "@/components/dashboard/Estatisticas";
 
 type Cliente = {
   id: string;
@@ -645,82 +646,6 @@ if (erroBarbearia || !barbearia) {
       ...ultimos7Dias.map(
         (dia) =>
           dia.faturamento
-      ),
-      1
-    );
-
-  /*
-   * ==========================
-   * RANKING DE SERVIÇOS
-   * ==========================
-   */
-
-  const rankingServicos =
-    useMemo(() => {
-      const mapa =
-        new Map<
-          string,
-          {
-            nome: string;
-            quantidade: number;
-            faturamento: number;
-          }
-        >();
-
-      agendamentosMes
-        .filter(
-          (agendamento) =>
-            estaConcluido(
-              agendamento.status
-            )
-        )
-        .forEach(
-          (agendamento) => {
-            const nome =
-              agendamento.servico
-                ?.nome ||
-              "Serviço";
-
-            const atual =
-              mapa.get(nome) || {
-                nome,
-                quantidade: 0,
-                faturamento: 0,
-              };
-
-            atual.quantidade += 1;
-
-            atual.faturamento +=
-              Number(
-                agendamento.servico
-                  ?.preco || 0
-              );
-
-            mapa.set(
-              nome,
-              atual
-            );
-          }
-        );
-
-      return Array.from(
-        mapa.values()
-      )
-        .sort(
-          (a, b) =>
-            b.quantidade -
-            a.quantidade
-        )
-        .slice(0, 5);
-    }, [
-      agendamentosMes,
-    ]);
-
-  const maiorQuantidadeServico =
-    Math.max(
-      ...rankingServicos.map(
-        (servico) =>
-          servico.quantidade
       ),
       1
     );
@@ -1819,201 +1744,21 @@ if (erroBarbearia || !barbearia) {
 
           </div>
 
+          {/* ESTATÍSTICAS */}
+
+          <Estatisticas />
+
           {/* ================================= */}
-          {/* SERVIÇOS + AÇÕES */}
+          {/* AÇÕES RÁPIDAS */}
           {/* ================================= */}
 
           <div className="
             grid
             grid-cols-1
-            lg:grid-cols-2
+            
             gap-6
             mt-6
           ">
-
-            {/* SERVIÇOS */}
-
-            <section className="
-              bg-zinc-900
-              border
-              border-zinc-800
-              rounded-2xl
-              overflow-hidden
-            ">
-
-              <div className="
-                p-5
-                sm:p-6
-                border-b
-                border-zinc-800
-              ">
-
-                <h3 className="
-                  text-lg
-                  font-semibold
-                ">
-                  Serviços mais realizados
-                </h3>
-
-                <p className="
-                  text-sm
-                  text-zinc-500
-                  mt-1
-                ">
-                  Desempenho deste mês
-                </p>
-
-              </div>
-
-              {rankingServicos.length ===
-              0 ? (
-
-                <div className="
-                  p-10
-                  text-center
-                ">
-
-                  <div className="
-                    text-3xl
-                    mb-3
-                  ">
-                    ✂️
-                  </div>
-
-                  <p className="
-                    text-sm
-                    text-zinc-500
-                  ">
-                    Ainda não há atendimentos
-                    concluídos neste mês.
-                  </p>
-
-                </div>
-
-              ) : (
-
-                <div className="
-                  p-5
-                  space-y-5
-                ">
-
-                  {rankingServicos.map(
-                    (
-                      servico,
-                      indice
-                    ) => {
-
-                      const largura =
-                        (
-                          servico.quantidade /
-                          maiorQuantidadeServico
-                        ) *
-                        100;
-
-                      return (
-                        <div
-                          key={
-                            servico.nome
-                          }
-                        >
-
-                          <div className="
-                            flex
-                            items-center
-                            justify-between
-                            gap-4
-                            mb-2
-                          ">
-
-                            <div className="
-                              flex
-                              items-center
-                              gap-3
-                              min-w-0
-                            ">
-
-                              <div className="
-                                w-8
-                                h-8
-                                rounded-lg
-                                bg-zinc-800
-                                flex
-                                items-center
-                                justify-center
-                                text-xs
-                                font-bold
-                                text-zinc-400
-                              ">
-                                {indice + 1}
-                              </div>
-
-                              <p className="
-                                text-sm
-                                font-medium
-                                truncate
-                              ">
-                                {servico.nome}
-                              </p>
-
-                            </div>
-
-                            <div className="
-                              text-right
-                              shrink-0
-                            ">
-
-                              <p className="
-                                text-sm
-                                font-semibold
-                              ">
-                                {servico.quantidade}x
-                              </p>
-
-                              <p className="
-                                text-[11px]
-                                text-zinc-600
-                              ">
-                                {formatarMoeda(
-                                  servico.faturamento
-                                )}
-                              </p>
-
-                            </div>
-
-                          </div>
-
-                          <div className="
-                            h-2
-                            bg-zinc-800
-                            rounded-full
-                            overflow-hidden
-                          ">
-
-                            <div
-                              className="
-                                h-full
-                                bg-white
-                                rounded-full
-                                transition-all
-                              "
-                              style={{
-                                width:
-                                  `${largura}%`,
-                              }}
-                            />
-
-                          </div>
-
-                        </div>
-                      );
-                    }
-                  )}
-
-                </div>
-
-              )}
-
-            </section>
 
             {/* AÇÕES RÁPIDAS */}
 
@@ -2053,7 +1798,7 @@ if (erroBarbearia || !barbearia) {
                 p-5
                 grid
                 grid-cols-1
-                sm:grid-cols-2
+                sm:grid-cols-2 lg:grid-cols-4
                 gap-3
               ">
 

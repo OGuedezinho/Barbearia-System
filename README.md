@@ -37,6 +37,7 @@ Execute no SQL Editor do Supabase, nesta ordem:
 2. `supabase/assinatura_sistema.sql` (teste grátis de 7 dias e planos do sistema)
 3. `supabase/limites_planos.sql` (limite de profissionais por plano)
 4. `supabase/financeiro_automatico.sql` (pagamento ao concluir atendimento, renovação dos planos de cortes, comissões)
+5. `supabase/financeiro_completo.sql` (saídas, contas a pagar que repetem todo mês, fiado)
 
 Não coloque chaves secretas no GitHub.
 

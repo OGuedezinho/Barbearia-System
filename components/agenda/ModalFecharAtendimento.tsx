@@ -123,14 +123,34 @@ export default function ModalFecharAtendimento({
                     </button>
                   ))}
                 </div>
-                {!mostrarOutras && (
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  {!mostrarOutras ? (
+                    <button
+                      type="button"
+                      onClick={() => setMostrarOutras(true)}
+                      className="text-xs text-zinc-500 hover:text-white"
+                    >
+                      Outras formas
+                    </button>
+                  ) : (
+                    <span />
+                  )}
                   <button
                     type="button"
-                    onClick={() => setMostrarOutras(true)}
-                    className="mt-1.5 text-xs text-zinc-500 hover:text-white"
+                    onClick={() => setForma(forma === "fiado" ? "pix" : "fiado")}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      forma === "fiado"
+                        ? "border-yellow-500 bg-yellow-500 text-black"
+                        : "border-zinc-700 text-zinc-400 hover:bg-zinc-800"
+                    }`}
                   >
-                    Outras formas
+                    Fiado (paga depois)
                   </button>
+                </div>
+                {forma === "fiado" && (
+                  <p className="mt-2 text-xs text-yellow-400">
+                    Fica em Financeiro → A receber até o cliente pagar.
+                  </p>
                 )}
               </div>
             </>
@@ -178,7 +198,9 @@ export default function ModalFecharAtendimento({
                 ? "Salvando..."
                 : pagoPeloPlano
                   ? "Concluir atendimento"
-                  : `Receber ${formatarMoeda(lerValorEmReais(valor) ?? 0)}`}
+                  : forma === "fiado"
+                    ? `Concluir como fiado (${formatarMoeda(lerValorEmReais(valor) ?? 0)})`
+                    : `Receber ${formatarMoeda(lerValorEmReais(valor) ?? 0)}`}
             </button>
           </div>
         </div>

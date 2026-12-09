@@ -3250,10 +3250,20 @@ async function criarAgendamento(
                       agendamentoSelecionado.origem !== "plano" &&
                       agendamentoSelecionado.valor_cobrado != null && (
                         <div className="flex items-center justify-between gap-3">
-                          <p className="text-xs text-zinc-500">Recebido</p>
-                          <p className="text-sm font-semibold text-emerald-400">
+                          <p className="text-xs text-zinc-500">
+                            {agendamentoSelecionado.forma_pagamento === "fiado" ? "Fiado" : "Recebido"}
+                          </p>
+                          <p
+                            className={`text-sm font-semibold ${
+                              agendamentoSelecionado.forma_pagamento === "fiado"
+                                ? "text-yellow-400"
+                                : "text-emerald-400"
+                            }`}
+                          >
                             {formatarMoeda(agendamentoSelecionado.valor_cobrado)} ·{" "}
-                            {nomeFormaPagamento(agendamentoSelecionado.forma_pagamento)}
+                            {agendamentoSelecionado.forma_pagamento === "fiado"
+                              ? "a receber"
+                              : nomeFormaPagamento(agendamentoSelecionado.forma_pagamento)}
                           </p>
                         </div>
                       )}
