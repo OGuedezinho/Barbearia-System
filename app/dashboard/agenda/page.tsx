@@ -179,6 +179,26 @@ const [carregandoPlanosCliente, setCarregandoPlanosCliente] =
     });
   }, [semanaAtual]);
 
+  // No celular a agenda mostra um dia por vez (a semana inteira não cabe na tela).
+  const [ehCelular, setEhCelular] = useState(false);
+  const [indiceDiaCelular, setIndiceDiaCelular] = useState(0);
+
+  useEffect(() => {
+    const consulta = window.matchMedia("(max-width: 767px)");
+    const atualizar = () => setEhCelular(consulta.matches);
+    atualizar();
+    consulta.addEventListener("change", atualizar);
+    return () => consulta.removeEventListener("change", atualizar);
+  }, []);
+
+  useEffect(() => {
+    const indiceHoje = diasDaSemana.findIndex((dia) => ehHoje(dia));
+    setIndiceDiaCelular(indiceHoje >= 0 ? indiceHoje : 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diasDaSemana]);
+
+  const diasVisiveis = ehCelular ? [diasDaSemana[indiceDiaCelular] ?? diasDaSemana[0]] : diasDaSemana;
+
   const horas = Array.from(
     {
       length: HORA_FINAL - HORA_INICIAL + 1,
@@ -2109,7 +2129,7 @@ async function criarAgendamento(
       {/* AVISO DURANTE ARRASTE */}
 
       {agendamentoArrastado && (
-        <div className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-900/95 backdrop-blur px-4 py-3">
+        <div className="sticky top-14 lg:top-0 z-30 border-b border-zinc-800 bg-zinc-900/95 backdrop-blur px-4 py-3">
 
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
 
@@ -2150,16 +2170,49 @@ async function criarAgendamento(
 
       <section className="p-3 md:p-6">
 
+        {ehCelular && (
+          <div className="mb-3 grid grid-cols-7 gap-1">
+            {diasDaSemana.map((dia, indice) => {
+              const quantidade = obterAgendamentosDoDia(dia).filter(
+                (item) => item.status !== "cancelado"
+              ).length;
+              const ativo = indice === indiceDiaCelular;
+
+              return (
+                <button
+                  key={dia.toISOString()}
+                  type="button"
+                  onClick={() => setIndiceDiaCelular(indice)}
+                  className={`flex flex-col items-center rounded-xl border py-2 transition ${
+                    ativo
+                      ? "border-white bg-white text-black"
+                      : ehHoje(dia)
+                        ? "border-zinc-600 bg-zinc-800 text-white"
+                        : "border-zinc-800 bg-zinc-900 text-zinc-400"
+                  }`}
+                >
+                  <span className="text-[10px] uppercase">
+                    {dia.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}
+                  </span>
+                  <span className="text-base font-bold leading-tight">{dia.getDate()}</span>
+                  <span className={`h-1.5 w-1.5 rounded-full ${quantidade ? (ativo ? "bg-black" : "bg-emerald-400") : "bg-transparent"}`} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
 
           <div className="overflow-x-auto">
 
             <div
-              className="min-w-[1050px]"
+              className="md:min-w-[1050px]"
               style={{
                 display: "grid",
-                gridTemplateColumns:
-                  "70px repeat(7, minmax(140px, 1fr))",
+                gridTemplateColumns: ehCelular
+                  ? "56px minmax(0, 1fr)"
+                  : "70px repeat(7, minmax(140px, 1fr))",
               }}
             >
 
@@ -2173,7 +2226,7 @@ async function criarAgendamento(
 
               </div>
 
-              {diasDaSemana.map(
+              {diasVisiveis.map(
                 (dia) => {
 
                   const quantidade =
@@ -2277,7 +2330,7 @@ async function criarAgendamento(
 
               {/* DIAS */}
 
-              {diasDaSemana.map(
+              {diasVisiveis.map(
                 (dia) => {
 
                   const agendamentosDoDia =

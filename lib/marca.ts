@@ -11,3 +11,17 @@ export const MARCA = {
 };
 
 export const LINK_WHATSAPP_SUPORTE = `https://wa.me/${MARCA.whatsapp}`;
+
+/**
+ * Quem presta o serviço. A lei de vendas pela internet (Decreto 7.962/2013) exige mostrar
+ * nome, CPF ou CNPJ e endereço de quem vende. PREENCHA antes de vender:
+ * os dados aparecem nos Termos de uso e na Política de reembolso.
+ */
+export const RESPONSAVEL = {
+  /** Nome completo ou razão social. */
+  nome: "Gabriel Augusto Guedes de Oliveira",
+  /** CPF ou CNPJ (com pontuação). */
+  documento: "148.081.649-30",
+  /** Cidade e estado, ex.: "Maringá/PR". Também define o foro dos Termos. */
+  cidade: "Cidade Gaúcha/PR",
+};

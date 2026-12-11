@@ -589,11 +589,11 @@ export default function Configuracoes() {
 
         {/* HEADER */}
 
-        <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
+        <header className="sticky top-14 lg:top-0 z-30 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
 
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4">
 
-            <div className="pl-14 lg:pl-0">
+            <div>
 
               <p className="text-xs text-zinc-600 uppercase tracking-wider">
                 Sistema

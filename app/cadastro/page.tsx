@@ -101,7 +101,7 @@ function Cadastro() {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-white flex items-center justify-center px-4">
+    <main className="min-h-screen bg-zinc-950 text-white flex items-center justify-center px-4 py-8">
       <section className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-8">
           <Link
@@ -261,10 +261,14 @@ function Cadastro() {
             Ao criar sua conta, você concorda com os{" "}
             <Link href="/termos" target="_blank" className="text-zinc-300 underline">
               Termos de uso
-            </Link>{" "}
-            e a{" "}
+            </Link>
+            , a{" "}
             <Link href="/privacidade" target="_blank" className="text-zinc-300 underline">
               Política de privacidade
+            </Link>{" "}
+            e a{" "}
+            <Link href="/reembolso" target="_blank" className="text-zinc-300 underline">
+              Política de reembolso
             </Link>
             .
           </p>

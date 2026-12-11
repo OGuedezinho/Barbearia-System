@@ -132,6 +132,27 @@ Clique em **Save changes** em cada um.
 
 ---
 
+## 7. Google Analytics (opcional)
+
+O site já tem o aviso de cookies (LGPD). O Analytics só é carregado se o visitante clicar em
+**Aceitar**. Enquanto o ID não estiver configurado, o aviso nem aparece.
+
+1. Acesse **analytics.google.com** com sua conta Google → **Começar a medir**.
+2. Crie a **conta** (ex.: `BarberDeck`) e a **propriedade** (fuso: Brasil, moeda: Real).
+3. Em **Fluxo de dados**, escolha **Web**, coloque o endereço do site
+   (`https://SEU-SITE.up.railway.app`) e o nome `BarberDeck`.
+4. Copie o **ID da métrica**, que começa com `G-` (ex.: `G-AB12CD34EF`).
+5. Railway → serviço → **Variables** → **New Variable**: nome `NEXT_PUBLIC_GA_ID`, valor = o ID.
+   O Railway publica de novo sozinho.
+6. Para testar no computador, coloque a mesma linha no `.env.local`
+   (`NEXT_PUBLIC_GA_ID=G-AB12CD34EF`) e reinicie o `npm run dev`.
+
+Para conferir: abra o site, clique em **Aceitar** e, no Analytics, veja **Relatórios → Tempo real**.
+Para mudar a escolha depois: link **Preferências de cookies** no rodapé da página inicial ou na
+Política de privacidade.
+
+---
+
 ## Bom saber
 
 - **Supabase grátis pausa** projetos sem nenhum acesso por 7 dias. Com clientes usando, não acontece;

@@ -195,6 +195,17 @@ function Pagamento() {
                 Informe o nome da sua barbearia na mensagem.
               </p>
             )}
+
+            <p className="mt-4 text-center text-xs leading-5 text-zinc-500">
+              Ao pagar, você concorda com os{" "}
+              <Link href="/termos" target="_blank" className="text-zinc-300 underline">
+                Termos de uso
+              </Link>
+              . Primeira contratação: devolução integral em até 7 dias.{" "}
+              <Link href="/reembolso" target="_blank" className="text-zinc-300 underline">
+                Ver política de reembolso
+              </Link>
+            </p>
           </div>
         </div>
       </div>

@@ -10,7 +10,8 @@ export default function DashboardLayout({
     <div className="min-h-screen bg-zinc-950">
       <Sidebar />
 
-      <div className="min-h-screen lg:pl-72">
+      {/* No celular, espaço para a barra de topo com o menu (☰). */}
+      <div className="min-h-screen pt-14 lg:pl-72 lg:pt-0">
         <AvisoAssinatura />
         {children}
       </div>

@@ -43,7 +43,7 @@ export default function RecuperarSenha() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-zinc-950 text-white flex items-center justify-center px-4">
+    <main className="min-h-screen w-full bg-zinc-950 text-white flex items-center justify-center px-4 py-8">
       <section className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-8">
           <Link href="/" className="mb-5 inline-flex" aria-label="Início">

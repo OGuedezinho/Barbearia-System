@@ -25,7 +25,7 @@ export default function PaginaLegal({ titulo, atualizadoEm, children }: Props) {
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{titulo}</h1>
         <p className="mt-3 text-sm text-zinc-500">Última atualização: {atualizadoEm}</p>
 
-        <div className="mt-10 space-y-8 text-sm leading-7 text-zinc-300 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-white [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5 [&_a]:text-white [&_a]:underline">
+        <div className="mt-10 space-y-8 text-sm leading-7 text-zinc-300 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-white [&_li]:ml-5 [&_ul>li]:list-disc [&_ul]:space-y-1.5 [&_a]:text-white [&_a]:underline">
           {children}
         </div>
       </main>
@@ -35,12 +35,15 @@ export default function PaginaLegal({ titulo, atualizadoEm, children }: Props) {
           <p>
             © {new Date().getFullYear()} {MARCA.nome}
           </p>
-          <div className="flex gap-5">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
             <Link href="/termos" className="hover:text-white">
               Termos de uso
             </Link>
             <Link href="/privacidade" className="hover:text-white">
               Política de privacidade
+            </Link>
+            <Link href="/reembolso" className="hover:text-white">
+              Reembolso
             </Link>
           </div>
         </div>

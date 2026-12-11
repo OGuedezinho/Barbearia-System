@@ -3,6 +3,7 @@ import Link from "next/link";
 import CartaoPlano from "@/components/site/CartaoPlano";
 import { IconeCheck, IconeSeta } from "@/components/site/Icones";
 import Logo from "@/components/site/Logo";
+import LinkPreferenciasCookies from "@/components/site/LinkPreferenciasCookies";
 import { DIAS_TESTE_GRATIS, PLANOS_SISTEMA } from "@/lib/planos-sistema";
 import { LINK_WHATSAPP_SUPORTE, MARCA } from "@/lib/marca";
 
@@ -379,6 +380,9 @@ export default function Inicio() {
             <Link href="/privacidade" className="transition hover:text-white">
               Privacidade
             </Link>
+            <Link href="/reembolso" className="transition hover:text-white">
+              Reembolso
+            </Link>
             <a
               href={LINK_WHATSAPP_SUPORTE}
               target="_blank"
@@ -390,6 +394,7 @@ export default function Inicio() {
             <Link href="/login" className="transition hover:text-white">
               Acessar sistema
             </Link>
+            <LinkPreferenciasCookies className="transition hover:text-white" />
           </nav>
         </div>
       </footer>

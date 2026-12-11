@@ -745,7 +745,7 @@ if (erroBarbearia || !barbearia) {
 
         <header className="
           sticky
-          top-0
+          top-14 lg:top-0
           z-30
           border-b
           border-zinc-800
@@ -765,7 +765,7 @@ if (erroBarbearia || !barbearia) {
             gap-4
           ">
 
-            <div className="pl-14 lg:pl-0">
+            <div>
 
               <p className="text-xs text-zinc-600 uppercase tracking-wider">
                 Painel administrativo

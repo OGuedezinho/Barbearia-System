@@ -67,7 +67,11 @@ export default function Sidebar() {
 
   return (
     <>
-      <button onClick={() => setAberto(true)} className="lg:hidden fixed top-4 left-4 z-50 w-11 h-11 rounded-xl bg-zinc-900 border border-zinc-800 text-white shadow-xl">☰</button>
+      {/* Barra de topo no celular: botão do menu + nome da barbearia. */}
+      <div className="lg:hidden fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-zinc-800 bg-zinc-950/95 px-3 backdrop-blur">
+        <button onClick={() => setAberto(true)} aria-label="Abrir menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-white">☰</button>
+        <p className="min-w-0 truncate text-sm font-semibold text-white">{barbearia?.nome || MARCA.nome}</p>
+      </div>
       {aberto && <button aria-label="Fechar menu" onClick={() => setAberto(false)} className="lg:hidden fixed inset-0 z-40 bg-black/60" />}
       <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-zinc-950 border-r border-zinc-800 transform transition-transform duration-200 ${aberto ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="h-full flex flex-col p-4">

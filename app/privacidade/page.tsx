@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PaginaLegal from "@/components/site/PaginaLegal";
+import LinkPreferenciasCookies from "@/components/site/LinkPreferenciasCookies";
 import { LINK_WHATSAPP_SUPORTE, MARCA } from "@/lib/marca";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export default function Privacidade() {
   const nome = MARCA.nome;
 
   return (
-    <PaginaLegal titulo="Política de privacidade" atualizadoEm="6 de dezembro de 2026">
+    <PaginaLegal titulo="Política de privacidade" atualizadoEm="11 de dezembro de 2026">
       <p>
         Esta política explica quais dados o {nome} coleta, para que são usados e quais são os seus
         direitos, de acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
@@ -35,7 +36,8 @@ export default function Privacidade() {
           </li>
           <li>
             <strong className="text-white">Dados técnicos:</strong> informações necessárias para
-            manter você conectado com segurança, como cookies de sessão.
+            manter você conectado com segurança, como cookies de sessão, e — só se você permitir —
+            estatísticas de visita do Google Analytics.
           </li>
         </ul>
       </section>
@@ -73,7 +75,11 @@ export default function Privacidade() {
             de e-mails do sistema;
           </li>
           <li>
-            <strong className="text-white">Railway:</strong> hospedagem do site.
+            <strong className="text-white">Railway:</strong> hospedagem do site;
+          </li>
+          <li>
+            <strong className="text-white">Google Analytics:</strong> estatísticas de visitas, somente
+            se você aceitar os cookies de estatísticas (veja o item 7).
           </li>
         </ul>
         <p className="mt-3">
@@ -102,12 +108,25 @@ export default function Privacidade() {
         </p>
       </section>
 
-      <section>
+      <section id="cookies" className="scroll-mt-24">
         <h2>7. Cookies e armazenamento no navegador</h2>
-        <p>
-          Usamos apenas cookies essenciais: para manter você conectado e lembrar a opção “Manter
-          minha conta conectada”. O navegador também guarda o plano escolhido na página inicial até
-          a contratação. Não usamos cookies de publicidade ou de rastreamento.
+        <ul>
+          <li>
+            <strong className="text-white">Essenciais (sempre ativos):</strong> mantêm você
+            conectado, lembram a opção “Manter minha conta conectada”, o plano escolhido na página
+            inicial até a contratação e a sua escolha sobre cookies. Sem eles o site não funciona.
+          </li>
+          <li>
+            <strong className="text-white">Estatísticas (só com a sua permissão):</strong> cookies do
+            Google Analytics (como <code>_ga</code>), usados para contar visitas e entender quais
+            páginas são mais acessadas, de forma agregada. Eles só são ativados se você clicar em
+            “Aceitar” no aviso de cookies. A base legal é o seu consentimento (art. 7º, I, da LGPD).
+          </li>
+        </ul>
+        <p className="mt-3">
+          Não usamos cookies de publicidade. Você pode mudar sua escolha a qualquer momento:{" "}
+          <LinkPreferenciasCookies className="font-medium text-white underline underline-offset-2" />
+          . Ao recusar depois de ter aceitado, os cookies do Google Analytics são apagados.
         </p>
       </section>
 
