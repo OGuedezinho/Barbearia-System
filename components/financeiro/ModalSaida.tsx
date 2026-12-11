@@ -28,16 +28,32 @@ type Props = {
   saida?: Saida | null; // presente = editar
   preenchida?: SaidaPreenchida;
   profissionais: Opcao[];
+  /** Plano Básico: só saídas já pagas (sem contas a pagar e sem repetir todo mês). */
+  permiteContasAPagar?: boolean;
   onSalvo: () => void;
   onFechar: () => void;
 };
 
 /** Lançar ou editar uma saída: despesa paga ou conta a pagar. */
-export default function ModalSaida({ barbeariaId, saida, preenchida, profissionais, onSalvo, onFechar }: Props) {
+export default function ModalSaida({
+  barbeariaId,
+  saida,
+  preenchida,
+  profissionais,
+  permiteContasAPagar = true,
+  onSalvo,
+  onFechar,
+}: Props) {
   const editando = Boolean(saida);
 
   const [situacao, setSituacao] = useState<"pago" | "pendente">(
-    saida ? (saida.status === "pendente" ? "pendente" : "pago") : (preenchida?.situacao ?? "pago")
+    saida
+      ? saida.status === "pendente"
+        ? "pendente"
+        : "pago"
+      : permiteContasAPagar
+        ? (preenchida?.situacao ?? "pago")
+        : "pago"
   );
   const [descricao, setDescricao] = useState(saida?.descricao ?? preenchida?.descricao ?? "");
   const [categoria, setCategoria] = useState(saida?.categoria ?? preenchida?.categoria ?? "outros");
@@ -96,7 +112,7 @@ export default function ModalSaida({ barbeariaId, saida, preenchida, profissiona
       data_pagamento: pago ? dataParaTimestamp(data) : null,
       data_vencimento: pago && saida ? saida.data_vencimento : data,
       profissional_id: pedeProfissional ? profissionalId : null,
-      recorrente,
+      recorrente: permiteContasAPagar ? recorrente : false,
       observacao: observacao.trim() || null,
     };
 
@@ -127,14 +143,16 @@ export default function ModalSaida({ barbeariaId, saida, preenchida, profissiona
       onFechar={() => !salvando && onFechar()}
     >
       <form onSubmit={salvar} className="space-y-5">
-        <Alternar
-          valor={situacao}
-          onChange={setSituacao}
-          opcoes={[
-            { value: "pago", label: "Já paguei" },
-            { value: "pendente", label: "Vou pagar" },
-          ]}
-        />
+        {(permiteContasAPagar || situacao === "pendente") && (
+          <Alternar
+            valor={situacao}
+            onChange={setSituacao}
+            opcoes={[
+              { value: "pago", label: "Já paguei" },
+              { value: "pendente", label: "Vou pagar" },
+            ]}
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
@@ -188,6 +206,7 @@ export default function ModalSaida({ barbeariaId, saida, preenchida, profissiona
 
         {situacao === "pago" && <EscolherForma valor={forma} onChange={setForma} rotulo="Pago com" />}
 
+        {permiteContasAPagar && (
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
           <input
             type="checkbox"
@@ -203,6 +222,7 @@ export default function ModalSaida({ barbeariaId, saida, preenchida, profissiona
             </span>
           </span>
         </label>
+        )}
 
         <div>
           <label className={CLASSE_ROTULO}>Observação</label>

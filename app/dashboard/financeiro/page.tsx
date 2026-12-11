@@ -25,6 +25,8 @@ import ModalEntrada from "@/components/financeiro/ModalEntrada";
 import ModalSaida, { type SaidaPreenchida } from "@/components/financeiro/ModalSaida";
 import ModalQuitar, { type DadosQuitacao } from "@/components/financeiro/ModalQuitar";
 import RegistrarPagamentoCobranca from "@/components/planos/RegistrarPagamentoCobranca";
+import AvisoUpgrade from "@/components/financeiro/AvisoUpgrade";
+import { temFinanceiroCompleto } from "@/lib/planos-sistema";
 import type {
   CobrancaPendente,
   Entrada,
@@ -49,6 +51,9 @@ type ItemExtrato = {
   saida?: Saida;
 };
 
+/** Períodos disponíveis no financeiro simples (plano Básico). */
+const PERIODOS_SIMPLES: Periodo[] = ["hoje", "7dias", "mes"];
+
 const soma = (lista: { valor: number }[]) => lista.reduce((total, item) => total + Number(item.valor), 0);
 
 export default function FinanceiroPage() {
@@ -58,6 +63,8 @@ export default function FinanceiroPage() {
   const [ehDono, setEhDono] = useState(false);
   const [cargo, setCargo] = useState<string | null>(null);
   const [faltaScript, setFaltaScript] = useState(false);
+  const [planoSistema, setPlanoSistema] = useState<string | null>(null);
+  const [recursoBloqueado, setRecursoBloqueado] = useState<string | null>(null);
 
   const [entradas, setEntradas] = useState<Entrada[]>([]);
   const [saidas, setSaidas] = useState<Saida[]>([]);
@@ -99,6 +106,9 @@ export default function FinanceiroPage() {
     setNomeBarbearia(barbearia.nome);
     setEhDono(dono);
     setCargo(cargoAtual);
+
+    const { data: status } = await supabase.rpc("status_assinatura_sistema");
+    setPlanoSistema(Array.isArray(status) && status[0] ? status[0].plano_sistema : null);
 
     const [respEntradas, respSaidas, respCobrancas, respClientes, respProfissionais] = await Promise.all([
       supabase
@@ -146,6 +156,10 @@ export default function FinanceiroPage() {
 
   const nomeCliente = (id: string | null) => clientes.find((c) => c.id === id)?.nome ?? null;
   const nomeProfissional = (id: string | null) => profissionais.find((p) => p.id === id)?.nome ?? null;
+
+  // Plano Básico: financeiro simples (sem contas a pagar, comissões, relatório, planilha e outros períodos).
+  const completo = temFinanceiroCompleto(planoSistema);
+  const periodoBloqueado = (valor: Periodo) => !completo && !PERIODOS_SIMPLES.includes(valor);
 
   // Cálculos ---------------------------------------------------------------------
 
@@ -432,14 +446,20 @@ export default function FinanceiroPage() {
       ? formatarData(intervalo.inicio)
       : `${formatarData(intervalo.inicio)} a ${formatarData(fimIntervalo)}`;
 
-  const abas: { valor: Aba; nome: string; contador?: number; alerta?: boolean }[] = [
+  const abas: { valor: Aba; nome: string; contador?: number; alerta?: boolean; bloqueio?: string }[] = [
     { valor: "extrato", nome: "Extrato" },
     ...(ehDono
-      ? [{ valor: "pagar" as Aba, nome: "Contas a pagar", contador: contasAPagar.length, alerta: contasVencidas.length > 0 }]
+      ? [
+          completo
+            ? { valor: "pagar" as Aba, nome: "Contas a pagar", contador: contasAPagar.length, alerta: contasVencidas.length > 0 }
+            : { valor: "pagar" as Aba, nome: "Contas a pagar", bloqueio: "Contas a pagar" },
+        ]
       : []),
-    { valor: "receber", nome: "A receber", contador: quantidadeAReceber },
-    ...(ehDono ? [{ valor: "profissionais" as Aba, nome: "Comissões" }] : []),
-    { valor: "relatorio", nome: "Relatório" },
+    { valor: "receber", nome: "A receber", contador: completo ? quantidadeAReceber : fiados.length },
+    ...(ehDono
+      ? [{ valor: "profissionais" as Aba, nome: "Comissões", bloqueio: completo ? undefined : "Comissões e vales" }]
+      : []),
+    { valor: "relatorio", nome: "Relatório", bloqueio: completo ? undefined : "O relatório financeiro" },
   ];
 
   return (
@@ -478,10 +498,10 @@ export default function FinanceiroPage() {
             )}
             <button
               type="button"
-              onClick={exportar}
+              onClick={completo ? exportar : () => setRecursoBloqueado("Exportar planilha")}
               className="col-span-2 rounded-xl border border-zinc-800 px-5 py-3 text-sm font-medium text-zinc-300 transition hover:bg-zinc-900 sm:col-span-1"
             >
-              Exportar planilha
+              Exportar planilha{completo ? "" : " 🔒"}
             </button>
           </div>
         </div>
@@ -494,7 +514,7 @@ export default function FinanceiroPage() {
         )}
 
         {/* AVISOS DE CONTAS */}
-        {ehDono && (contasVencidas.length > 0 || contasProximas.length > 0) && (
+        {ehDono && completo && (contasVencidas.length > 0 || contasProximas.length > 0) && (
           <button
             type="button"
             onClick={() => setAba("pagar")}
@@ -516,20 +536,28 @@ export default function FinanceiroPage() {
         {/* PERÍODO */}
         <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
-            {PERIODOS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setPeriodo(item.value)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  periodo === item.value
-                    ? "bg-white text-black"
-                    : "border border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-white"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {PERIODOS.map((item) => {
+              const bloqueado = periodoBloqueado(item.value);
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() =>
+                    bloqueado ? setRecursoBloqueado(`O período “${item.label}”`) : setPeriodo(item.value)
+                  }
+                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                    periodo === item.value
+                      ? "bg-white text-black"
+                      : bloqueado
+                        ? "border border-zinc-900 text-zinc-600 hover:text-zinc-400"
+                        : "border border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                  {bloqueado && " 🔒"}
+                </button>
+              );
+            })}
           </div>
 
           {periodo === "personalizado" ? (
@@ -594,16 +622,23 @@ export default function FinanceiroPage() {
         </div>
 
         {ehDono && (
-          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={`mb-6 grid grid-cols-1 gap-3 ${completo ? "sm:grid-cols-2" : ""}`}>
             <Pendencia
               titulo="A receber"
-              valor={totalAReceber}
+              valor={completo ? totalAReceber : soma(fiados)}
               detalhe={
-                quantidadeAReceber ? `${quantidadeAReceber} em aberto (fiado e planos)` : "Nada em aberto"
+                completo
+                  ? quantidadeAReceber
+                    ? `${quantidadeAReceber} em aberto (fiado e planos)`
+                    : "Nada em aberto"
+                  : fiados.length
+                    ? `${fiados.length} fiado(s) em aberto`
+                    : "Nenhum fiado em aberto"
               }
               cor="text-yellow-400"
               onClick={() => setAba("receber")}
             />
+            {completo && (
             <Pendencia
               titulo="A pagar"
               valor={soma(contasAPagar)}
@@ -615,6 +650,7 @@ export default function FinanceiroPage() {
               cor={contasVencidas.length ? "text-red-400" : "text-zinc-200"}
               onClick={() => setAba("pagar")}
             />
+            )}
           </div>
         )}
 
@@ -624,14 +660,17 @@ export default function FinanceiroPage() {
             <button
               key={item.valor}
               type="button"
-              onClick={() => setAba(item.valor)}
+              onClick={() => (item.bloqueio ? setRecursoBloqueado(item.bloqueio) : setAba(item.valor))}
               className={`flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${
                 aba === item.valor
                   ? "border-white text-white"
-                  : "border-transparent text-zinc-500 hover:text-zinc-300"
+                  : item.bloqueio
+                    ? "border-transparent text-zinc-600 hover:text-zinc-400"
+                    : "border-transparent text-zinc-500 hover:text-zinc-300"
               }`}
             >
               {item.nome}
+              {item.bloqueio && <span className="text-xs">🔒</span>}
               {item.contador ? (
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] ${
@@ -776,7 +815,7 @@ export default function FinanceiroPage() {
         )}
 
         {/* CONTAS A PAGAR */}
-        {aba === "pagar" && ehDono && (
+        {aba === "pagar" && ehDono && completo && (
           <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
             <div className="flex flex-col gap-3 border-b border-zinc-800 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -895,6 +934,7 @@ export default function FinanceiroPage() {
               )}
             </div>
 
+            {completo && (
             <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
               <div className="border-b border-zinc-800 p-5">
                 <h2 className="font-semibold">Planos de cortes em aberto</h2>
@@ -933,11 +973,12 @@ export default function FinanceiroPage() {
                 </ul>
               )}
             </div>
+            )}
           </section>
         )}
 
         {/* COMISSÕES */}
-        {aba === "profissionais" && ehDono && (
+        {aba === "profissionais" && ehDono && completo && (
           <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
             <div className="border-b border-zinc-800 p-5">
               <h2 className="font-semibold">Comissões • {textoIntervalo}</h2>
@@ -1043,7 +1084,7 @@ export default function FinanceiroPage() {
         )}
 
         {/* RELATÓRIO */}
-        {aba === "relatorio" && (
+        {aba === "relatorio" && completo && (
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Barras titulo="Entradas por forma de pagamento" itens={entradasPorForma} cor="bg-emerald-400" />
             <Barras titulo="Entradas por origem" itens={entradasPorOrigem} cor="bg-emerald-400" />
@@ -1095,6 +1136,7 @@ export default function FinanceiroPage() {
           barbeariaId={barbeariaId}
           saida={modalSaida.saida}
           preenchida={modalSaida.preenchida}
+          permiteContasAPagar={completo}
           profissionais={profissionais}
           onSalvo={aoSalvar}
           onFechar={() => setModalSaida(null)}
@@ -1113,6 +1155,10 @@ export default function FinanceiroPage() {
           onConfirmar={quitar}
           onFechar={() => setQuitando(null)}
         />
+      )}
+
+      {recursoBloqueado && (
+        <AvisoUpgrade recurso={recursoBloqueado} onFechar={() => setRecursoBloqueado(null)} />
       )}
     </main>
   );

@@ -38,6 +38,7 @@ Execute no SQL Editor do Supabase, nesta ordem:
 3. `supabase/limites_planos.sql` (limite de profissionais por plano)
 4. `supabase/financeiro_automatico.sql` (pagamento ao concluir atendimento, renovação dos planos de cortes, comissões)
 5. `supabase/financeiro_completo.sql` (saídas, contas a pagar que repetem todo mês, fiado)
+6. `supabase/financeiro_plano_basico.sql` (financeiro simples no plano Básico)
 
 Não coloque chaves secretas no GitHub.
 

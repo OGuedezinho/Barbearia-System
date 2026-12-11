@@ -280,7 +280,7 @@ export async function updateSession(
       );
     }
 
-    // Tela que não faz parte do plano (ex.: Financeiro no Básico).
+    // Tela que não faz parte do plano (ex.: Planos de cortes no Básico).
     if (
       assinatura &&
       telaBloqueadaNoPlano(

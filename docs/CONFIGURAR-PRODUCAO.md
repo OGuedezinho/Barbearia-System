@@ -12,6 +12,7 @@ Rode **um de cada vez, nesta ordem**, cada um numa consulta nova:
 1. `supabase/limites_planos.sql`
 2. `supabase/financeiro_automatico.sql`
 3. `supabase/financeiro_completo.sql`
+4. `supabase/financeiro_plano_basico.sql`
 
 Para cada um: Supabase → **SQL Editor** → **+** (consulta nova) → abra o arquivo no VS Code, copie tudo
 (Ctrl+A, Ctrl+C), cole no editor e clique em **Run**. Deve aparecer **Success. No rows returned**.
@@ -20,7 +21,8 @@ Para cada um: Supabase → **SQL Editor** → **+** (consulta nova) → abra o a
 > localhost. A agenda e a tela de profissionais já usam as colunas novas e dão erro sem elas.
 >
 > Ordem completa para um banco novo: `final_migration.sql` → `assinatura_sistema.sql` →
-> `limites_planos.sql` → `financeiro_automatico.sql` → `financeiro_completo.sql`.
+> `limites_planos.sql` → `financeiro_automatico.sql` → `financeiro_completo.sql` →
+> `financeiro_plano_basico.sql`.
 
 ---
 

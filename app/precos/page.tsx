@@ -55,8 +55,8 @@ export default async function EscolherPlano({ searchParams }: PageProps<"/precos
           <div className="mx-auto mb-12 max-w-3xl rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-center">
             <p className="font-semibold">Esse recurso não faz parte do plano Básico.</p>
             <p className="mt-2 text-sm text-zinc-400">
-              O Controle financeiro e os Planos de cortes estão disponíveis nos planos Profissional e
-              Premium.
+              O Financeiro completo (contas a pagar, comissões, relatórios e planilha) e os Planos
+              de cortes estão disponíveis nos planos Profissional e Premium.
             </p>
           </div>
         )}

@@ -40,6 +40,7 @@ export const PLANOS_SISTEMA: PlanoSistema[] = [
       "Gerenciamento de serviços",
       "1 profissional ativo",
       "Painel com resumo do dia e faturamento",
+      "Financeiro simples: caixa do dia, entradas e saídas",
       "Confirmação de horário pelo WhatsApp",
       "Acesso pelo celular ou computador",
     ],
@@ -53,7 +54,7 @@ export const PLANOS_SISTEMA: PlanoSistema[] = [
     recursos: [
       "Tudo do plano Básico",
       "Até 5 profissionais ativos",
-      "Controle financeiro com caixa do dia",
+      "Financeiro completo: contas a pagar, relatórios e planilha",
       "Comissão de cada profissional calculada automaticamente",
       "Planos de cortes para seus clientes",
       "Atendimentos pelo plano direto na agenda",
@@ -88,13 +89,22 @@ export function nomePlanoSistema(id: string | null | undefined) {
  */
 
 const TELAS_BLOQUEADAS: Partial<Record<string, string[]>> = {
-  basico: ["/dashboard/financeiro", "/dashboard/planos"],
+  basico: ["/dashboard/planos"],
 };
 
 export function telaBloqueadaNoPlano(plano: string | null | undefined, caminho: string) {
   return (TELAS_BLOQUEADAS[plano ?? ""] ?? []).some(
     (tela) => caminho === tela || caminho.startsWith(tela + "/")
   );
+}
+
+/**
+ * Financeiro completo (contas a pagar, comissões, relatório, planilha e qualquer período).
+ * O Básico tem o financeiro simples. Teste grátis e plano desconhecido têm o completo.
+ * O banco também bloqueia contas a pagar no Básico (supabase/financeiro_plano_basico.sql).
+ */
+export function temFinanceiroCompleto(plano: string | null | undefined) {
+  return plano !== "basico";
 }
 
 /*
